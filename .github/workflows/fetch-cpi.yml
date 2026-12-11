@@ -1,0 +1,26 @@
+name: CPI 月更抓取
+
+on:
+  schedule:
+    # 每月 10 日 10:00 北京时间 = 02:00 UTC
+    - cron: "0 2 10 * *"
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/requirements.txt
+      - run: python3 scripts/fetch_cpi.py
+      - run: python3 scripts/validate.py data/snapshots/
+      - name: 提交快照
+        run: |
+          git config user.name "chaimi-bot"
+          git config user.email "bot@chaimi.local"
+          git add data/snapshots/
+          git diff --cached --quiet || git commit -m "chore(data): CPI 快照 $(date -u +%Y-%m)"
+          git push
