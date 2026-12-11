@@ -294,13 +294,14 @@ function energyCard(row) {
     node('dt', '', cap.product), node('dd', '', `${number.format(cap.value)} ${cap.unit}`)
   ])) : null;
   const laterAdjustment = row.verified_at && data.oil.some(event => event.status === 'adjusted' &&
-    event.effective_at?.slice(0, 10) > row.verified_at);
+    (event.effective_at?.slice(0, 10) || event.period) > row.verified_at);
+  const unverifiedLimit = rates && (laterAdjustment || data.statuses?.oil?.ok === false);
   const dates = row.effective_at || row.verified_at ? metadata([
     ['生效时间', effectiveDate(row.effective_at)], ['核对日期', row.verified_at ? time(row.verified_at) : null]
   ]) : null;
   return node('article', 'card', node('div', 'card-top', tag(row.area, 'tone-indigo')), node('h4', '', row.product),
     row.evidence ? node('p', 'card-body', row.evidence) : null, dates,
-    laterAdjustment && rates ? node('p', 'card-body', '上次核对后全国已发布调价公告，请通过下方来源查看最新地方限价。') : rates,
+    unverifiedLimit ? node('p', 'card-body', '地方限价待核对，请通过下方官方来源查看最新价格。') : rates,
     row.directions?.length ? node('ol', 'card-body', ...row.directions.map(step => node('li', '', step))) : null, link(row.source, ' ↗'));
 }
 

@@ -96,6 +96,8 @@ def public_data():
             history.append({"value": float(amount), "period": row["period"], "source_url": row["source_url"]})
         prices.append({**current, "history": history,
                        "previous": history[-2] if len(history) > 1 else None})
+    for older_notice in oil[:-1]:
+        older_notice["stale"] = False
     return {"prices": prices, "seasons": catalog("season"), "energy": catalog("energy"),
             "oil": list(reversed(oil)), "statuses": statuses}
 

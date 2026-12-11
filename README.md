@@ -43,4 +43,11 @@ python scripts/fetch_oil.py --backfill
 - GitHub Actions 采集到临时目录，验证来源、日期、口径、单位、数值和重复记录后才替换快照。抓取失败会重试一次，工作流最终报错，保留上期数据并发布检查状态。营口监测日期超过三个工作日仍未更新时，采集会报错。节假日无批发日报时也会保留原监测期。
 - 自动采集写入 `data/snapshots/`，检查结果写入 `data/status/`。合并后的最新数据由 `scripts/build_site.py` 生成站内 JSON。人工提交和自动抓取均通过 GitHub Actions 更新 Pages。
 - 在 `data/catalog/` 补充上市记录和能源查询指南。可用 Agent 从官方文章或 PDF 中提取候选字段，并附原文短引、页码或表格行号。人工逐条复核机构、日期、地理范围、价种、计价单位和适用条件，再将可核实的条目提交到仓库。候选没有经过复核时留在发布目录之外。
-- 在 [Actions](https://github.com/Cliccker/chaimi/actions) 选择相应来源并运行工作流可立即检查。失败时从日志查看请求、解析或校验错误，核对官方来源后重跑。
+- 在 [Actions](https://github.com/Cliccker/chaimi/actions) 选择相应来源并运行工作流可立即检查。失败时从日志查看请求、解析或校验错误。
+
+若 GitHub 托管运行器被官网拒绝访问，可在能正常打开官方页面的电脑上运行同一套程序。以下以全国批发为例。程序写入带原始来源链接的快照和检查状态，提交到 `main` 后 Pages 会重新部署。
+
+```bash
+python scripts/update_data.py wholesale
+python scripts/validate.py data/snapshots
+```
