@@ -90,6 +90,21 @@
     "evidence": "11月17日发布的报道显示，桥林街道周营村沁浦营坊温室的黄瓜已进入采收旺季，报道预计可持续采摘至2027年1月。"
   },
   {
+    "id": "nanjing-qiaolin-cucumber-2026-winter",
+    "area": "江苏省南京市江北新区桥林街道周营村",
+    "product": "黄瓜",
+    "year": 2026,
+    "start": "2026-12",
+    "end": "2027-01",
+    "status": "expected",
+    "published_at": "2026-11-17",
+    "source": {
+      "name": "南京市农业农村局（转载龙虎网）",
+      "url": "https://nyncj.nanjing.gov.cn/nygzdt/202611/t20261116_6040785.html"
+    },
+    "evidence": "11月17日发布的报道记录了周营村温室黄瓜正在采收，预计这一茬可持续采摘至2027年1月。"
+  },
+  {
     "id": "yuncheng-xiaxian-carrot-2026",
     "area": "山西省运城市夏县水头镇大张村",
     "product": "胡萝卜",
