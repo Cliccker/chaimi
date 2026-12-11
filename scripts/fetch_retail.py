@@ -90,8 +90,8 @@ def parse_bulletin(html, published_at, source_url):
         if product_id in seen or product_id not in GROUP or not 0 < value < float("inf"):
             raise ValueError(f"营口零售价格表商品未知、重复或价格无效：{source_url} {row}")
         seen.add(product_id)
-        # The oil row gives a bottled specification but no pack size or pricing basis.
-        if name == "豆油" and spec == "桶装一级浸出":
+        # 桶装油未注明容量。袋装鲜奶的规格与表头计价单位不一致。
+        if name in {"豆油", "鲜奶"}:
             continue
         evidence = f"{TITLE}第 {row_number} 条｜{name}｜{spec}｜当日价格 {raw_value}｜{HEADER}｜{NOTE}"
         item = dict(category=product_id, product_id=product_id, group=GROUP[product_id], spec=spec,
@@ -99,8 +99,6 @@ def parse_bulletin(html, published_at, source_url):
                     period=period.isoformat(), published_at=published_at.isoformat(), mom=None,
                     yoy=None, source_url=source_url, source_name=SOURCE, source_id="yingkou-retail",
                     evidence=evidence)
-        if name == "鲜奶" and spec == "袋装/500ml":
-            item.update(unit="元/500毫升", original_value=value, original_unit="元/500ml")
         items.append(item)
     if not items:
         raise ValueError(f"营口零售价格表缺少可用价格：{source_url}")

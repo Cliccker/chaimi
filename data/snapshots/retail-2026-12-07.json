@@ -127,26 +127,6 @@
       "evidence": "农副产品市场零售参考价格表第 7 条｜鸡蛋｜新鲜完整｜当日价格 4.50｜零售价（500克、元）｜注：价格信息来源于市发改委农副产品价格监测点平均价格"
     },
     {
-      "category": "鲜奶",
-      "product_id": "鲜奶",
-      "group": "其他",
-      "spec": "袋装/500ml",
-      "price_type": "retail",
-      "value": 4.92,
-      "unit": "元/500毫升",
-      "region": "营口",
-      "period": "2026-12-07",
-      "published_at": "2026-12-07",
-      "mom": null,
-      "yoy": null,
-      "source_url": "https://www.yingkou.gov.cn/006/006004/20261207/d16180d1-1bad-4d59-ac50-644576dbce6e.html",
-      "source_name": "营口市发改委",
-      "source_id": "yingkou-retail",
-      "evidence": "农副产品市场零售参考价格表第 9 条｜鲜奶｜袋装/500ml｜当日价格 4.92｜零售价（500克、元）｜注：价格信息来源于市发改委农副产品价格监测点平均价格",
-      "original_value": 4.92,
-      "original_unit": "元/500ml"
-    },
-    {
       "category": "菠菜",
       "product_id": "菠菜",
       "group": "蔬菜",
