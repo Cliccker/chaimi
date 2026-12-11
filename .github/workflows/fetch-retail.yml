@@ -1,0 +1,27 @@
+name: 零售价周更抓取 + 成品油检查
+
+on:
+  schedule:
+    # 每周六 09:00 北京时间 = 01:00 UTC
+    - cron: "0 1 * * 6"
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/requirements.txt
+      - run: python3 scripts/fetch_retail.py
+      - run: python3 scripts/fetch_oil.py
+      - run: python3 scripts/validate.py data/snapshots/
+      - name: 提交快照
+        run: |
+          git config user.name "chaimi-bot"
+          git config user.email "bot@chaimi.local"
+          git add data/snapshots/
+          git diff --cached --quiet || git commit -m "chore(data): 零售价快照 $(date -u +%F)"
+          git push
