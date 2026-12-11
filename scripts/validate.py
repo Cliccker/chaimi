@@ -10,9 +10,9 @@ from urllib.parse import urlparse
 from fetch_common import REQUIRED_FIELDS
 
 PRICE_SOURCES = {
-    "moa-wholesale": ("scs.moa.gov.cn", "全国", {"wholesale", "index"}),
-    "yingkou-retail": ("www.yingkou.gov.cn", "营口", {"retail"}),
-    "nbs-cpi": ("www.stats.gov.cn", "全国", {"index"}),
+    "moa-wholesale": ({"scs.moa.gov.cn", "pfsc.agri.cn"}, "全国", {"wholesale", "index"}),
+    "yingkou-retail": ({"www.yingkou.gov.cn"}, "营口", {"retail"}),
+    "nbs-cpi": ({"www.stats.gov.cn"}, "全国", {"index"}),
 }
 PRICE_UNITS = {"元/公斤", "元/500克", "元/500毫升", "元/升", "元/个", "元/瓶", "元/袋"}
 INDEX_UNITS = {"指数点", "上年同月=100"}
@@ -52,8 +52,9 @@ def require_text(row, fields):
 
 def check_price(row, source_id):
     require_text(row, (set(REQUIRED_FIELDS) | EXTRA_FIELDS) - {"value", "mom", "yoy"})
-    host, region, kinds = PRICE_SOURCES[source_id]
-    if row["source_id"] != source_id or row["region"] != region or not valid_url(row["source_url"], host):
+    hosts, region, kinds = PRICE_SOURCES[source_id]
+    if (row["source_id"] != source_id or row["region"] != region
+            or not any(valid_url(row["source_url"], host) for host in hosts)):
         raise ValueError("来源、地区与快照类型不一致")
     kind = row["price_type"]
     if kind not in kinds or row["group"] not in GROUPS:
