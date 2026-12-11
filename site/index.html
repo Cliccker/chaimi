@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f6ef">
+  <meta name="description" content="查看全国和地方的食品价格、时令上市消息，以及成品油调价和居民能源查价指引。">
+  <title>柴米油盐 · 民生价格观察</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" type="module"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <header class="site-header" id="top">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="#top"><span class="brand-mark" aria-hidden="true"></span>柴米油盐</a>
+      <nav aria-label="主要导航">
+        <a href="#food">食品行情</a>
+        <a href="#seasonal">时令日历</a>
+        <a href="#energy">能源</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="main">
+    <section class="hero" aria-labelledby="intro-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span aria-hidden="true"></span>民生价格观察</p>
+        <h1 id="intro-title">关心柴米油盐</h1>
+        <p>查食品价格，看时令上市，了解油价调整和居民电气价格。</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <i class="produce leaf"></i><i class="produce citrus"></i><i class="produce tomato"></i><i class="produce berry"></i>
+      </div>
+    </section>
+
+    <div id="data-error" class="notice" role="alert" hidden>
+      <p>数据暂时无法加载，请重试。</p>
+      <button id="retry" type="button">重新加载</button>
+    </div>
+
+    <section class="section" id="food" aria-labelledby="food-title">
+      <div class="section-head">
+        <div>
+          <h2 id="food-title">食品行情</h2>
+          <p>按监测地区查看零售均价和批发均价。</p>
+        </div>
+        <label class="field region-field">地区
+          <select id="price-region" aria-label="食品行情地区"><option value="全国">全国</option></select>
+        </label>
+      </div>
+      <div class="food-controls">
+        <fieldset class="segmented">
+          <legend class="visually-hidden">价格类型</legend>
+          <label><input type="radio" name="price-type" value="wholesale" checked><span>批发价</span></label>
+          <label><input type="radio" name="price-type" value="retail"><span>零售价</span></label>
+        </fieldset>
+        <label class="field category-field">品类
+          <select id="price-category" aria-label="食品品类"><option value="">全部品类</option></select>
+        </label>
+        <label class="field search-field"><span class="visually-hidden">搜索食品</span>
+          <span class="search-icon" aria-hidden="true"></span>
+          <input type="search" id="price-search" placeholder="搜索食品" autocomplete="off">
+        </label>
+      </div>
+      <p class="result-line" id="price-status" role="status">正在加载食品行情…</p>
+      <div class="price-grid" id="price-list"></div>
+      <div id="price-context"></div>
+    </section>
+
+    <section class="section" id="seasonal" aria-labelledby="season-title">
+      <div class="section-head">
+        <div>
+          <h2 id="season-title">时令日历</h2>
+          <p>查看各地已上市或预计上市的农产品。</p>
+        </div>
+        <label class="field">月份
+          <select id="season-month" aria-label="时令月份"></select>
+        </label>
+      </div>
+      <p class="result-line" id="season-status" role="status">正在加载时令消息…</p>
+      <div class="story-grid" id="season-list"></div>
+    </section>
+
+    <section class="section" id="energy" aria-labelledby="energy-title">
+      <div class="section-head">
+        <div>
+          <h2 id="energy-title">能源价格</h2>
+          <p>查看全国成品油调价公告，以及各地居民电价和燃气价格查询指引。</p>
+        </div>
+      </div>
+      <div class="energy-layout">
+        <div>
+          <h3 class="subheading">全国成品油调价</h3>
+          <div id="oil-list"><p class="result-line">正在加载调价公告…</p></div>
+        </div>
+        <div>
+          <div class="subheading-row">
+            <h3 class="subheading">地方能源查价</h3>
+            <label class="field"><span class="visually-hidden">能源查询地区</span>
+              <select id="energy-region"><option value="">全部地区</option></select>
+            </label>
+          </div>
+          <p class="result-line" id="energy-status" role="status">正在加载地方指引…</p>
+          <div class="guide-grid" id="energy-list"></div>
+          <details class="context regional-help">
+            <summary>其他地区怎么查</summary>
+            <ul>
+              <li>成品油：在当地发改委官网搜索最新已生效的「成品油价格调整」，打开最高零售价格表，按油品标号查看元/升限价。</li>
+              <li>居民用电：在当地发改委或供电公司官网查「居民生活用电电价表」，按账单上的用电类别和档位查对应价格。</li>
+              <li>居民燃气：在当地发改委或燃气公司官网查「居民管道天然气销售价格」，用账单上的用气类别和累计用气量核对档位。</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>柴米油盐 <span>·</span> 民生价格观察</p>
+      <a href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
+  <noscript><p class="wrap notice">请启用 JavaScript 查看价格与上市信息。</p></noscript>
+</body>
+</html>

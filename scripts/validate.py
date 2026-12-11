@@ -1,62 +1,135 @@
-"""校验快照：单位、口径、数值合理区间、来源一致。
-
-用法：python3 scripts/validate.py data/snapshots/
-校验不过 exit 1，CI 直接失败，不部署。
-"""
+"""校验要公开发布的数据。用法：python scripts/validate.py data/snapshots"""
 import json
+import math
+import re
 import sys
+from datetime import date, datetime
 from pathlib import Path
+from urllib.parse import urlparse
 
 from fetch_common import REQUIRED_FIELDS
 
-# 粗略合理区间（元/公斤，除非单位另注），超出即告警人工复核
-RANGES = {
-    "大米": (3, 12),
-    "面粉": (3, 10),
-    "猪肉": (8, 40),
-    "牛肉": (40, 120),
-    "羊肉": (40, 120),
-    "鸡蛋": (5, 20),
+PRICE_SOURCES = {
+    "moa-wholesale": ("scs.moa.gov.cn", "全国", {"wholesale", "index"}),
+    "yingkou-retail": ("www.yingkou.gov.cn", "营口", {"retail"}),
+    "nbs-cpi": ("www.stats.gov.cn", "全国", {"index"}),
 }
+PRICE_UNITS = {"元/公斤", "元/500克", "元/500毫升", "元/升", "元/个", "元/瓶", "元/袋"}
+INDEX_UNITS = {"指数点", "上年同月=100"}
+GROUPS = {"粮油", "肉蛋", "蔬菜", "水果", "水产", "其他", "指数"}
+FILE_SOURCES = {"wholesale": "moa-wholesale", "retail": "yingkou-retail", "cpi": "nbs-cpi"}
+EXTRA_FIELDS = {"source_id", "product_id", "group", "evidence"}
 
 
-def validate_file(path: Path) -> list[str]:
-    errors = []
+def finite(value):
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def valid_url(value, host=None):
+    if not isinstance(value, str):
+        return False
+    url = urlparse(value)
+    return (url.scheme == "https" and url.username is None and url.password is None
+            and (url.hostname == host if host else bool(url.hostname and url.hostname.endswith(".gov.cn"))))
+
+
+def period_end(value):
+    if re.fullmatch(r"\d{4}-\d{2}", value):
+        normalized = date.fromisoformat(value + "-01")
+        return normalized
+    periods = value.split(" 至 ")
+    dates = [date.fromisoformat(part) for part in periods]
+    if len(dates) > 2 or dates[-1] < dates[0] or any(str(day) != part for day, part in zip(dates, periods)):
+        raise ValueError(f"监测期无效：{value}")
+    return dates[-1]
+
+
+def require_text(row, fields):
+    for field in fields:
+        if not isinstance(row.get(field), str) or not row[field].strip():
+            raise ValueError(f"{field} 缺失或为空")
+
+
+def check_price(row, source_id):
+    require_text(row, (set(REQUIRED_FIELDS) | EXTRA_FIELDS) - {"value", "mom", "yoy"})
+    host, region, kinds = PRICE_SOURCES[source_id]
+    if row["source_id"] != source_id or row["region"] != region or not valid_url(row["source_url"], host):
+        raise ValueError("来源、地区与快照类型不一致")
+    kind = row["price_type"]
+    if kind not in kinds or row["group"] not in GROUPS:
+        raise ValueError("未知价格口径或商品类别")
+    if row["unit"] not in (INDEX_UNITS if kind == "index" else PRICE_UNITS):
+        raise ValueError(f"{kind} 不可使用单位 {row['unit']}")
+    if not finite(row.get("value")) or row["value"] <= 0:
+        raise ValueError("价格或指数须为有限正数")
+    for field in ("mom", "yoy"):
+        if field not in row or (row[field] is not None and not finite(row[field])):
+            raise ValueError(f"{field} 必须存在，值为有限数字或 null")
+    if period_end(row["period"]) > date.fromisoformat(row["published_at"]):
+        raise ValueError("监测期晚于发布日期")
+
+
+def series_key(row):
+    return tuple(row[key] for key in ("source_id", "region", "product_id", "spec", "price_type", "unit"))
+
+
+def check_oil(row, period):
+    require_text(row, ("status", "period", "published_at", "evidence"))
+    if row["period"] != period or date.fromisoformat(row["published_at"]) < date.fromisoformat(period):
+        raise ValueError("成品油公告日期与文件名不符")
+    source = row["source"]
+    require_text(source, ("name", "url"))
+    if not valid_url(source["url"], "www.ndrc.gov.cn"):
+        raise ValueError("成品油事件需链接国家发改委公告")
+    if row["status"] == "adjusted":
+        if row["effective_at"] is not None:
+            effective = datetime.fromisoformat(row["effective_at"])
+            if effective.tzinfo is None or effective.date() < date.fromisoformat(period):
+                raise ValueError("调价公告的生效时间无效")
+        changes = row["changes"]
+        if changes["unit"] != "元/吨" or any(
+            not finite(changes.get(key)) or not changes[key] for key in ("gasoline", "diesel")
+        ):
+            raise ValueError("调价事件缺少有效调价金额")
+    elif row["status"] != "unchanged" or row["effective_at"] is not None or row.get("changes"):
+        raise ValueError("成品油公告状态不一致")
+
+
+def validate_file(path):
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except Exception as e:  # noqa: BLE001
-        return [f"{path}: JSON 解析失败 {e}"]
-    items = data.get("items", [])
-    if not items:
-        errors.append(f"{path}: items 为空")
-    for i, item in enumerate(items):
-        for f in REQUIRED_FIELDS:
-            if f not in item or item[f] in (None, ""):
-                # mom / yoy 允许为 None，但字段必须存在
-                if f in ("mom", "yoy"):
-                    continue
-                errors.append(f"{path}#{i}: 缺字段 {f} ({item.get('category')})")
-        # 口径：指数不能当价格
-        if item.get("price_type") == "index" and item.get("unit", "").startswith("元"):
-            errors.append(f"{path}#{i}: CPI 指数用了货币单位")
-        # 合理区间
-        lo_hi = RANGES.get(item.get("category", ""))
-        if lo_hi and isinstance(item.get("value"), (int, float)):
-            lo, hi = lo_hi
-            if not (lo <= item["value"] <= hi):
-                errors.append(
-                    f"{path}#{i}: {item['category']} 数值 {item['value']} 超出合理区间 {lo}-{hi}，需人工复核"
-                )
-    return errors
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        match = re.fullmatch(r"(retail|wholesale|cpi|oil)-(\d{4}-\d{2}(?:-\d{2})?)", path.stem)
+        if not match or not isinstance(payload, dict):
+            raise ValueError("快照文件名或内容结构无效")
+        kind, period = match.groups()
+        period_end(period)
+        if (len(period) == 7) != (kind == "cpi"):
+            raise ValueError("快照日期粒度与来源不符")
+        if kind == "oil":
+            check_oil(payload, period)
+            return []
+        if not isinstance(payload.get("items"), list) or not payload["items"]:
+            raise ValueError("items 为空或不是数组")
+        seen = set()
+        for row in payload["items"]:
+            check_price(row, FILE_SOURCES[kind])
+            if row["period"].split(" 至 ")[-1] != period:
+                raise ValueError(f"快照名与监测期不符：{row['period']}")
+            key = series_key(row)
+            if key in seen:
+                raise ValueError(f"重复的价格：{row['category']} {row['spec']}")
+            seen.add(key)
+    except (AttributeError, KeyError, OverflowError, TypeError, ValueError, OSError) as error:
+        return [f"{path}: {error}"]
+    return []
 
 
 if __name__ == "__main__":
     target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("data/snapshots")
     files = [target] if target.is_file() else sorted(target.glob("*.json"))
-    all_errors = []
-    for f in files:
-        all_errors += validate_file(f)
-    if all_errors:
-        print("\n".join(all_errors))
-        sys.exit(1)
+    errors = [error for file in files for error in validate_file(file)]
+    if not files:
+        errors.append(f"{target}: 没有快照")
+    if errors:
+        sys.exit("\n".join(errors))
     print(f"OK: {len(files)} 个快照通过校验")

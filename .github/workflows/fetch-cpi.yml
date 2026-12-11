@@ -1,26 +1,16 @@
-name: CPI 月更抓取
+name: 国家统计局居民消费价格月报
 
 on:
   schedule:
-    # 每月 10 日 10:00 北京时间 = 02:00 UTC
-    - cron: "0 2 10 * *"
+    - cron: "0 2 10-15 * *" # 北京时间 10:00，发布日晚于 10 日时继续检查
   workflow_dispatch:
 
 jobs:
-  fetch:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -r scripts/requirements.txt
-      - run: python3 scripts/fetch_cpi.py
-      - run: python3 scripts/validate.py data/snapshots/
-      - name: 提交快照
-        run: |
-          git config user.name "chaimi-bot"
-          git config user.email "bot@chaimi.local"
-          git add data/snapshots/
-          git diff --cached --quiet || git commit -m "chore(data): CPI 快照 $(date -u +%Y-%m)"
-          git push
+  refresh:
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/refresh.yml
+    with:
+      source: cpi

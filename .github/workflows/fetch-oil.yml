@@ -1,0 +1,16 @@
+name: 国家发改委成品油调价公告
+
+on:
+  schedule:
+    - cron: "0 10 * * *" # 北京时间每天 18:00，公告更新时才新增事件
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/refresh.yml
+    with:
+      source: oil

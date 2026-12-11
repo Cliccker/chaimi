@@ -1,0 +1,152 @@
+[
+  {
+    "id": "nanjing-strawberry-2026-first-crop",
+    "area": "江苏省南京市",
+    "product": "草莓",
+    "year": 2026,
+    "start": "2026-11",
+    "end": "2026-11",
+    "status": "observed",
+    "published_at": "2026-11-27",
+    "source": {
+      "name": "南京市农业农村局（转载南京日报／紫金山新闻）",
+      "url": "https://nyncj.nanjing.gov.cn/nygzdt/202611/t20261124_6047191.html"
+    },
+    "evidence": "11月27日发布的走访报道显示，南京本地头茬草莓已陆续成熟上市，江宁区汤山街道种植的香野在11月中下旬已可少量采摘。"
+  },
+  {
+    "id": "nanjing-strawberry-2026-main-crop",
+    "area": "江苏省南京市",
+    "product": "草莓",
+    "year": 2026,
+    "start": "2026-12",
+    "end": "2027-04",
+    "status": "expected",
+    "published_at": "2026-11-27",
+    "source": {
+      "name": "南京市农业农村局（转载南京日报／紫金山新闻）",
+      "url": "https://nyncj.nanjing.gov.cn/nygzdt/202611/t20261124_6047191.html"
+    },
+    "evidence": "11月27日的报道预计，本地产主栽品种红颜将在12月中下旬批量上市，元旦前后进入采摘旺季，南京地产草莓整体供应预计延续到2027年3月底至4月初。"
+  },
+  {
+    "id": "ganzhou-huichang-orange-2026",
+    "area": "江西省赣州市会昌县",
+    "product": "脐橙",
+    "year": 2026,
+    "start": "2026-11",
+    "end": "2026-11",
+    "status": "observed",
+    "published_at": "2026-11-12",
+    "source": {
+      "name": "赣州市农业农村局（转载赣南日报）",
+      "url": "https://ny.ganzhou.gov.cn/c101028/202611/8d1a38634fcf44a39869ee17338288a0.shtml"
+    },
+    "evidence": "11月12日发布的报道显示，会昌县各地脐橙已陆续进入集中采摘期，筠门岭镇竹村村的鲜果已采收并销往外地。"
+  },
+  {
+    "id": "huludao-suizhong-apple-2026",
+    "area": "辽宁省葫芦岛市绥中县西甸子镇北杨家村",
+    "product": "苹果",
+    "year": 2026,
+    "start": "2026-10-26",
+    "end": "2026-10-26",
+    "status": "observed",
+    "published_at": "2026-11-05",
+    "source": {
+      "name": "辽宁省人民政府（信息来源：葫芦岛市人民政府）",
+      "url": "https://www.ln.gov.cn/web/ywdt/qsgd/ass_2_1/2026110509194241374/index.shtml"
+    },
+    "evidence": "11月5日发布的报道记录了北杨家村农户在10月26日采摘、分拣成熟的富士苹果。"
+  },
+  {
+    "id": "nanjing-qiaolin-tomato-2026",
+    "area": "江苏省南京市江北新区桥林街道周营村",
+    "product": "西红柿",
+    "year": 2026,
+    "start": "2026-11",
+    "end": "2026-11",
+    "status": "observed",
+    "published_at": "2026-11-17",
+    "source": {
+      "name": "南京市农业农村局（转载龙虎网）",
+      "url": "https://nyncj.nanjing.gov.cn/nygzdt/202611/t20261116_6040785.html"
+    },
+    "evidence": "11月17日发布的报道显示，桥林街道周营村沁浦营坊温室的甜蜜105草莓番茄已进入采收期，采摘周期约45天。"
+  },
+  {
+    "id": "nanjing-qiaolin-cucumber-2026",
+    "area": "江苏省南京市江北新区桥林街道周营村",
+    "product": "黄瓜",
+    "year": 2026,
+    "start": "2026-11",
+    "end": "2026-11",
+    "status": "observed",
+    "published_at": "2026-11-17",
+    "source": {
+      "name": "南京市农业农村局（转载龙虎网）",
+      "url": "https://nyncj.nanjing.gov.cn/nygzdt/202611/t20261116_6040785.html"
+    },
+    "evidence": "11月17日发布的报道显示，桥林街道周营村沁浦营坊温室的黄瓜已进入采收旺季，报道预计可持续采摘至2027年1月。"
+  },
+  {
+    "id": "yuncheng-xiaxian-carrot-2026",
+    "area": "山西省运城市夏县水头镇大张村",
+    "product": "胡萝卜",
+    "year": 2026,
+    "start": "2026-11-25",
+    "end": "2026-11-25",
+    "status": "observed",
+    "published_at": "2026-11-27",
+    "source": {
+      "name": "运城市人民政府（转载运城日报）",
+      "url": "https://www.yuncheng.gov.cn/doc/2026/11/27/647460.shtml"
+    },
+    "evidence": "11月27日发布的图片报道记录了夏县水头镇大张村农户在11月25日装袋刚采收的黄胡萝卜。"
+  },
+  {
+    "id": "yuhuan-sugar-mandarin-2026",
+    "area": "浙江省台州市玉环市",
+    "product": "砂糖橘",
+    "year": 2026,
+    "start": "2026-12-02",
+    "end": "2026-12-02",
+    "status": "observed",
+    "published_at": "2026-12-08",
+    "source": {
+      "name": "国家林业和草原局（转载中国绿色时报）",
+      "url": "https://www.forestry.gov.cn/lyj/1/ggjjlcy/20261208/700003.html"
+    },
+    "evidence": "12月2日，玉环市漩门湾国家湿地公园农业区块的果农采收砂糖橘，当天已有客商将鲜果运往外地。"
+  },
+  {
+    "id": "zhuozhou-line-eggplant-2026",
+    "area": "河北省保定市涿州市义和庄镇",
+    "product": "线茄",
+    "year": 2026,
+    "start": "2026-12",
+    "end": "2026-12",
+    "status": "observed",
+    "published_at": "2026-12-09",
+    "source": {
+      "name": "上海市农业农村委员会（转载农民日报）",
+      "url": "https://nyncw.sh.gov.cn/xyyw/20261209/db7c391b9edd48f1bce67d67ef6b9ff3.html"
+    },
+    "evidence": "12月9日发布的报道记录了义和庄镇华庄村的线茄采收和分拣，新采摘的线茄运往北京新发地市场。基地称这茬采收已接近尾声。"
+  },
+  {
+    "id": "tonghai-winter-chinese-cabbage-2026",
+    "area": "云南省玉溪市通海县杨广镇",
+    "product": "白菜",
+    "year": 2026,
+    "start": "2026-12",
+    "end": "2026-12",
+    "status": "observed",
+    "published_at": "2026-12-04",
+    "source": {
+      "name": "玉溪市人民政府",
+      "url": "https://m.yuxi.gov.cn/yxs/zxdt/20261204/1692306.html"
+    },
+    "evidence": "12月4日发布的报道记录了通海县杨广坝子菜农在霜消后采收白菜，当天鲜菜经分拣后进入冷链。"
+  }
+]

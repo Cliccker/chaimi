@@ -6,6 +6,7 @@
 - 抓到的数据先写快照 JSON，再由 validate.py 校验，校验不过不入库、不发布。
 """
 import json
+import os
 import time
 from pathlib import Path
 
@@ -18,7 +19,8 @@ HEADERS = {
     "Accept-Language": "zh-CN,zh;q=0.9",
 }
 
-SNAPSHOT_DIR = Path(__file__).resolve().parent.parent / "data" / "snapshots"
+ROOT = Path(__file__).resolve().parent.parent
+SNAPSHOT_DIR = Path(os.environ.get("CHAIMI_SNAPSHOT_DIR", ROOT / "data" / "snapshots"))
 
 # 每条价格必须带齐的字段
 REQUIRED_FIELDS = [
@@ -40,7 +42,7 @@ REQUIRED_FIELDS = [
 def save_snapshot(name: str, payload: dict) -> Path:
     SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
     path = SNAPSHOT_DIR / name
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     return path
 
 

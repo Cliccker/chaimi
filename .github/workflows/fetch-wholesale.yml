@@ -1,26 +1,16 @@
-name: 批发价日更抓取
+name: 全国批发日报
 
 on:
   schedule:
-    # 工作日 15:00 北京时间 = 07:00 UTC
-    - cron: "0 7 * * 1-5"
+    - cron: "0 7 * * 1-5" # 北京时间工作日 15:00
   workflow_dispatch:
 
 jobs:
-  fetch:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -r scripts/requirements.txt
-      - run: python3 scripts/fetch_wholesale.py
-      - run: python3 scripts/validate.py data/snapshots/
-      - name: 提交快照
-        run: |
-          git config user.name "chaimi-bot"
-          git config user.email "bot@chaimi.local"
-          git add data/snapshots/
-          git diff --cached --quiet || git commit -m "chore(data): 批发价快照 $(date -u +%F)"
-          git push
+  refresh:
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/refresh.yml
+    with:
+      source: wholesale

@@ -1,70 +1,46 @@
-# chaimi — 柴米油盐
+# 柴米油盐
 
-关心柴米油盐，从权威数据源看和我们生活息息相关的必需品价格。
+查常买的菜和粮油多少钱、比上一次涨了还是跌了，看看各地哪些蔬果在上市，再找到油价、电费和天然气的本地查询入口。
 
-一个公开的、开源的、持续跑下去的项目：先试运行半年。
+[打开柴米油盐](https://cliccker.github.io/chaimi/)
 
-## 这是什么
+## 网站上的数据
 
-- **全国视角，不绑定任何城市**：默认全国均价 / 全国指数，省份、城市只做筛选和对比。
-- **数据尽量全**：粮油、肉蛋菜、水果水产、能源（成品油、电、气）。
-- **只用权威源，不用促销价**：商务部、农业农村部、国家统计局、国家发改委。
-- **口径分开**：零售价、批发价、价格指数是三件事，不混着比。
+| 内容 | 覆盖范围 | 检查时间（北京时间） | 官方来源 |
+| --- | --- | --- | --- |
+| 批发均价和批发价格 200 指数 | 全国农产品批发市场。日报中的蔬菜和水果均价分别覆盖 28 种和 6 种 | 工作日 15:00 | [农业农村部市场与信息化司](https://scs.moa.gov.cn/jcyj/) |
+| 农副产品零售参考价 | 营口市发改委监测点。按发布表格的规格和单位展示，价基不清的桶装豆油和袋装鲜奶暂缺 | 工作日 17:20 | [营口市价情监测](https://www.yingkou.gov.cn/006/006004/about.html) |
+| 食品 CPI | 全国月报，展示同比和环比百分比 | 每月 10 至 15 日 10:00 检查上月月报 | [国家统计局数据发布](https://www.stats.gov.cn/sj/zxfb/) |
+| 成品油 | 全国调价或搁浅公告。地方最高零售价以当地有效文件为准 | 每天 18:00 检查公告，有新公告才新增记录 | [国家发展改革委新闻发布](https://www.ndrc.gov.cn/xwdt/xwfb/) |
+| 蔬果上市 | 按已核验的产地、品种、年份和上市窗口展示，区分已上市和预计上市 | 有可复核的公告时补充 | [南京市农业农村局](https://nyncj.nanjing.gov.cn/nygzdt/)等 |
+| 电费、燃气与地方油价查询 | 首批为北京官方查询指南。其他地区提供查询方法 | 政策或官方入口变化时复核 | [北京市发展改革委价格查询](https://fgw.beijing.gov.cn/bmcx/djcx/jzldj/) |
 
-## 数据源与更新频率
+价格涨跌取同来源、地区、品种、规格和价格口径的上一条可比观测。页面标明实际基期，单位可精确换算时保留原始计价依据。零售监测价是监测点的参考均价，官方地方油价是相应油品的零售上限。季节卡片记录产地上市信息，关联价格另标监测地区和时间。
 
-| 数据 | 来源 | 更新频率 | 说明 |
-|---|---|---|---|
-| 零售价：大米、面粉、食用油、肉蛋等 | 商务部商务预报 `cif.mofcom.gov.cn` | 每周 | 分省/市发布，元/公斤、元/升 |
-| 批发价：农产品批发价格200指数、猪牛羊肉、鸡蛋、28种蔬菜、6种水果 | 农业农村部全国农产品批发市场价格信息系统 `pfsc.agri.cn` | 工作日每天 | 批发均价，元/公斤 |
-| 价格指数：粮食、食用油、猪肉、鲜菜、鲜果等 CPI 分类 | 国家统计局国家数据 `data.stats.gov.cn` / `stats.gov.cn` | 每月 | 只有同比/环比，没有绝对价 |
-| 成品油：92/95号汽油、柴油全国均价 | 国家发改委调价公告 | 每 10 个工作日，调价时更新 | 事件驱动 |
-| 电、气 | 各省发改委目录价 | 政策调整时更新 | 没有全国统一价，按省维护 |
+## 本地运行
 
-每条价格必须带齐 7 个字段：品类规格、价格类型（零售/批发/指数）、数值、单位、地区、监测周期+发布日期、环比/同比、来源链接。
-
-## 自动化是怎么跑的
-
-不是前端实时调官方接口——官方站大多没有公开 API，而且对直接请求会拦截（实测：国家统计局返回服务异常页，商务预报返回 403）。
-
-所以用 **定时任务 + 抓取 + 快照 + 校验**：
-
-```
-GitHub Actions 定时触发
-  ├─ 工作日 15:00  scripts/fetch_wholesale.py   → data/snapshots/wholesale-YYYY-MM-DD.json
-  ├─ 每周六 09:00  scripts/fetch_retail.py      → data/snapshots/retail-YYYY-MM-DD.json
-  │                 （同时检查成品油调价）
-  ├─ 每月 10 日     scripts/fetch_cpi.py         → data/snapshots/cpi-YYYY-MM.json
-  └─ 校验通过 → 提交快照 → 触发部署 → 网站自动更新
-```
-
-校验四道关：单位、口径（零售/批发/指数分开）、数值合理区间、来源一致。
-抓不到就失败告警、保留上一期快照、页面标注“未更新”，**绝不编数字**。
-
-## 部署
-
-- 网站是静态站，读 `data/snapshots/` 里最新的快照 JSON 渲染。
-- 推荐部署：GitHub Pages / Cloudflare Pages / Vercel，三选一，数据更新提交后自动重新部署。
-- 本地预览：直接打开 `site/index.html`，或 `python3 -m http.server`。
-
-## 本地运行抓取
+需要 Python 3.11 或更新版本。安装抓取依赖并构建静态站：
 
 ```bash
-pip install -r scripts/requirements.txt
-python3 scripts/fetch_wholesale.py --date 2026-12-11
-python3 scripts/fetch_retail.py --week 2026-12-07
-python3 scripts/fetch_cpi.py --month 2026-11
-python3 scripts/validate.py data/snapshots/
+python -m pip install -r scripts/requirements.txt
+python scripts/validate.py data/snapshots
+python scripts/build_site.py _site
+python -m http.server 8000 --directory _site
 ```
 
-## 不做清单
+打开 [本地预览](http://localhost:8000/)。可用以下命令重新采集，各抓取器生成原始来源可追溯的 JSON 快照：
 
-- 不用促销价、电商价
-- 不混批发价和零售价
-- 不预测未来价格
-- 不编造没有来源的本地价
-- 不把 CPI 指数当成绝对价格
+```bash
+python scripts/fetch_wholesale.py --date 2026-12-11
+python scripts/fetch_retail.py --count 5
+python scripts/fetch_cpi.py --month 2026-11
+python scripts/fetch_oil.py
+python scripts/fetch_oil.py --backfill
+```
 
-## 许可证
+## 更新和复核
 
-MIT License，见 `LICENSE`。
+- GitHub Actions 采集到临时目录，验证来源、日期、口径、单位、数值和重复记录后才替换快照。抓取失败会重试一次，工作流最终报错，保留上期数据并发布检查状态。营口监测日期超过三个工作日仍未更新时，采集会报错。节假日无批发日报时也会保留原监测期。
+- 自动采集写入 `data/snapshots/`，检查结果写入 `data/status/`。合并后的最新数据由 `scripts/build_site.py` 生成站内 JSON。人工提交和自动抓取均通过 GitHub Actions 更新 Pages。
+- 在 `data/catalog/` 补充上市记录和能源查询指南。可用 Agent 从官方文章或 PDF 中提取候选字段，并附原文短引、页码或表格行号。人工逐条复核机构、日期、地理范围、价种、计价单位和适用条件，再将可核实的条目提交到仓库。候选没有经过复核时留在发布目录之外。
+- 在 [Actions](https://github.com/Cliccker/chaimi/actions) 选择相应来源并运行工作流可立即检查。失败时从日志查看请求、解析或校验错误，核对官方来源后重跑。

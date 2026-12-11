@@ -1,0 +1,68 @@
+name: 抓取并发布来源状态
+
+on:
+  workflow_call:
+    inputs:
+      source:
+        required: true
+        type: string
+
+jobs:
+  fetch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: chaimi-data-${{ github.repository }}
+      cancel-in-progress: false
+    outputs:
+      outcome: ${{ steps.collect.outcome }}
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/requirements.txt
+      - name: 抓取并校验快照
+        id: collect
+        continue-on-error: true
+        env:
+          SOURCE: ${{ inputs.source }}
+        run: python scripts/update_data.py "$SOURCE"
+      - name: 保存校验通过的快照和检查状态
+        id: commit
+        run: |
+          git add data/snapshots data/status
+          if git diff --cached --quiet; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m '更新已校验数据和来源检查状态'
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: fetch
+    if: needs.fetch.outputs.changed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+
+  report:
+    needs: [fetch, publish]
+    if: ${{ always() && needs.fetch.outputs.outcome == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: |
+          echo '::error::来源抓取或快照校验失败，保留上期有效快照。'
+          exit 1
