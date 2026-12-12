@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+  <radialGradient id="leaf" cx="32%" cy="24%" r="80%">
+  <stop stop-color="#a5c954"/>
+  <stop offset="1" stop-color="#286041"/>
+  </radialGradient>
+  <radialGradient id="orange" cx="32%" cy="24%" r="80%">
+  <stop stop-color="#ffbd51"/>
+  <stop offset="1" stop-color="#dc621c"/>
+  </radialGradient>
+  </defs>
+  <ellipse cx="65" cy="109" rx="39" ry="5" fill="#43371d" opacity=".1"/>
+  <g transform="rotate(38 64 64)">
+  <path d="M43 47C42 27 85 27 85 47Q82 91 62 117Q45 84 43 47" fill="url(#orange)"/>
+  <path d="M45 56h11" fill="none" stroke="#c9682a" stroke-width="2" stroke-linecap="round"/>
+  <path d="M70 68h10" fill="none" stroke="#c9682a" stroke-width="2" stroke-linecap="round"/>
+  <path d="M51 79h7" fill="none" stroke="#c9682a" stroke-width="2" stroke-linecap="round"/>
+  <path d="M62 96h5" fill="none" stroke="#c9682a" stroke-width="2" stroke-linecap="round"/>
+  <g transform="rotate(-48 64 39)">
+  <ellipse cx="64" cy="24" rx="6" ry="16" fill="url(#leaf)" transform="rotate(0 64 24)"/>
+  </g>
+  <g transform="rotate(-23 64 39)">
+  <ellipse cx="64" cy="24" rx="6" ry="16" fill="url(#leaf)" transform="rotate(0 64 24)"/>
+  </g>
+  <g transform="rotate(5 64 39)">
+  <ellipse cx="64" cy="24" rx="6" ry="16" fill="url(#leaf)" transform="rotate(0 64 24)"/>
+  </g>
+  <g transform="rotate(37 64 39)">
+  <ellipse cx="64" cy="24" rx="6" ry="16" fill="url(#leaf)" transform="rotate(0 64 24)"/>
+  </g>
+  <g transform="rotate(55 64 39)">
+  <ellipse cx="64" cy="24" rx="6" ry="16" fill="url(#leaf)" transform="rotate(0 64 24)"/>
+  </g>
+  </g>
+</svg>

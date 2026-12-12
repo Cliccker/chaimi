@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+  <radialGradient id="leaf" cx="32%" cy="24%" r="80%">
+  <stop stop-color="#a5c954"/>
+  <stop offset="1" stop-color="#286041"/>
+  </radialGradient>
+  <radialGradient id="dark" cx="32%" cy="24%" r="80%">
+  <stop stop-color="#73ac50"/>
+  <stop offset="1" stop-color="#184931"/>
+  </radialGradient>
+  </defs>
+  <ellipse cx="65" cy="109" rx="39" ry="5" fill="#43371d" opacity=".1"/>
+  <g transform="rotate(-15 64 64)">
+  <g transform="rotate(0.0 64 103)">
+  <path d="M64 67 C47 59 43 50 47 42 Q41 28 56 27 Q63 16 76 26 Q84 24 81 51 Q79 64 64 67" fill="url(#dark)"/>
+  <path d="M59 103L64 31L69 103Z" fill="#e3e8ad"/>
+  <path d="M64 52l-10 -11m10 14l10 -12" fill="none" stroke="#c7da88" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(-17.67 64 103)">
+  <path d="M64 67 C47 59 43 59 47 51 Q41 37 56 36 Q63 25 76 35 Q84 33 81 60 Q79 64 64 67" fill="url(#leaf)"/>
+  <path d="M59 103L64 40L69 103Z" fill="#e3e8ad"/>
+  <path d="M64 61l-10 -11m10 14l10 -12" fill="none" stroke="#c7da88" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(17.67 64 103)">
+  <path d="M64 67 C47 59 43 45 47 37 Q41 23 56 22 Q63 11 76 21 Q84 19 81 46 Q79 64 64 67" fill="url(#leaf)"/>
+  <path d="M59 103L64 26L69 103Z" fill="#e3e8ad"/>
+  <path d="M64 47l-10 -11m10 14l10 -12" fill="none" stroke="#c7da88" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(-34.410000000000004 64 103)">
+  <path d="M64 67 C47 59 43 54 47 46 Q41 32 56 31 Q63 20 76 30 Q84 28 81 55 Q79 64 64 67" fill="url(#dark)"/>
+  <path d="M59 103L64 35L69 103Z" fill="#e3e8ad"/>
+  <path d="M64 56l-10 -11m10 14l10 -12" fill="none" stroke="#c7da88" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(34.410000000000004 64 103)">
+  <path d="M64 67 C47 59 43 63 47 55 Q41 41 56 40 Q63 29 76 39 Q84 37 81 64 Q79 64 64 67" fill="url(#leaf)"/>
+  <path d="M59 103L64 44L69 103Z" fill="#e3e8ad"/>
+  <path d="M64 65l-10 -11m10 14l10 -12" fill="none" stroke="#c7da88" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(-6.510000000000001 64 103)">
+  <path d="M64 67 C47 59 43 49 47 41 Q41 27 56 26 Q63 15 76 25 Q84 23 81 50 Q79 64 64 67" fill="url(#leaf)"/>
+  <path d="M59 103L64 30L69 103Z" fill="#e3e8ad"/>
+  <path d="M64 51l-10 -11m10 14l10 -12" fill="none" stroke="#c7da88" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(10.23 64 103)">
+  <path d="M64 67 C47 59 43 58 47 50 Q41 36 56 35 Q63 24 76 34 Q84 32 81 59 Q79 64 64 67" fill="url(#dark)"/>
+  <path d="M59 103L64 39L69 103Z" fill="#e3e8ad"/>
+  <path d="M64 60l-10 -11m10 14l10 -12" fill="none" stroke="#c7da88" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+  </g>
+</svg>

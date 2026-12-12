@@ -18,6 +18,7 @@
         <a href="#food">食品行情</a>
         <a href="#seasonal">时令日历</a>
         <a href="#energy">能源</a>
+        <a href="#sources">数据来源</a>
       </nav>
     </div>
   </header>
@@ -26,11 +27,12 @@
     <section class="hero" aria-labelledby="intro-title">
       <div class="hero-copy">
         <p class="eyebrow"><span aria-hidden="true"></span>民生价格观察</p>
-        <h1 id="intro-title">关心柴米油盐</h1>
-        <p>查食品价格，看时令上市，了解油价调整和居民电气价格。</p>
+        <h1 id="intro-title">今天菜价怎么样？</h1>
+        <p>选一种食材，查产地、批发和零售价的变化。</p>
       </div>
       <div class="hero-art" aria-hidden="true">
-        <i class="produce leaf"></i><i class="produce citrus"></i><i class="produce tomato"></i><i class="produce berry"></i>
+        <img src="assets/products/cabbage.svg" alt=""><img src="assets/products/carrot.svg" alt="">
+        <img src="assets/products/tomato.svg" alt=""><img src="assets/products/garlic.svg" alt="">
       </div>
     </section>
 
@@ -43,7 +45,7 @@
       <div class="section-head">
         <div>
           <h2 id="food-title">食品行情</h2>
-          <p>按监测地区查看零售均价和批发均价。</p>
+
         </div>
         <label class="field region-field">地区
           <select id="price-region" aria-label="食品行情地区"><option value="全国">全国</option></select>
@@ -52,19 +54,24 @@
       <div class="food-controls">
         <fieldset class="segmented">
           <legend class="visually-hidden">价格类型</legend>
-          <label><input type="radio" name="price-type" value="wholesale" checked><span>批发价</span></label>
+          <label><input type="radio" name="price-type" value="all" checked><span>全部</span></label>
+          <label><input type="radio" name="price-type" value="origin"><span>产地价</span></label>
+          <label><input type="radio" name="price-type" value="wholesale"><span>批发价</span></label>
           <label><input type="radio" name="price-type" value="retail"><span>零售价</span></label>
         </fieldset>
-        <label class="field category-field">品类
+        <label class="field"><select id="price-source" aria-label="报价来源"></select></label>
+        <label class="field"><select id="price-unit" aria-label="重量单位"><option>元/斤</option><option>元/公斤</option></select></label>
+        <label class="field category-field">
           <select id="price-category" aria-label="食品品类"><option value="">全部品类</option></select>
         </label>
         <label class="field search-field"><span class="visually-hidden">搜索食品</span>
           <span class="search-icon" aria-hidden="true"></span>
-          <input type="search" id="price-search" placeholder="搜索食品" autocomplete="off">
+          <input type="search" id="price-search" placeholder="搜食材、别名或市场" autocomplete="off">
         </label>
       </div>
       <p class="result-line" id="price-status" role="status">正在加载食品行情…</p>
       <div class="price-grid" id="price-list"></div>
+      <button id="more" hidden>显示更多</button>
       <div id="price-context"></div>
     </section>
 
@@ -114,6 +121,11 @@
         </div>
       </div>
     </section>
+    <section class="section" id="sources">
+      <div class="section-head"><h2>数据来源</h2></div>
+      <div id="source-list" class="story-grid"></div>
+    </section>
+    <section id="product" hidden></section>
   </main>
 
   <footer class="site-footer">

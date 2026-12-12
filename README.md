@@ -6,10 +6,15 @@
 
 ## 网站上的数据
 
-| 内容 | 覆盖范围 | 检查时间（北京时间） | 官方来源 |
+| 内容 | 覆盖范围 | 检查时间（北京时间） | 发布来源 |
 | --- | --- | --- | --- |
 | 批发均价和批发价格 200 指数 | 全国农产品批发市场。日报中的蔬菜和水果均价分别覆盖 28 种和 6 种 | 工作日 15:00 | [农业农村部市场与信息化司](https://scs.moa.gov.cn/jcyj/) · [全国农产品批发市场价格信息系统同源日报](https://pfsc.agri.cn/#/analysisReport) |
 | 农副产品零售参考价 | 营口市发改委监测点。按发布表格的规格和单位展示，价基不清的桶装豆油和袋装鲜奶暂缺 | 工作日 17:20 | [营口市价情监测](https://www.yingkou.gov.cn/006/006004/about.html) |
+| 北京蔬菜 | 31 种蔬菜，按批发市场、农贸市场、超市分列 | 每天 18:35 | [北京价格](https://project.fgw.beijing.gov.cn/bmcx/E000005/index.html) |
+| 无锡市场报价 | 朝阳蔬菜市场批发均价、集团超市零售均价 | 每天 18:35 | [批发](https://www.chinachaoyang.com/Price.aspx) · [超市](https://www.chinachaoyang.com/ChaoShi/Price.aspx) |
+| 三亚蔬菜 | 四个农贸市场的零售价、田间地头收购均价 | 每天 18:35 | [三亚市发改委](https://fg.sanya.gov.cn/fgwsite/jgjc/dhlist.shtml) |
+| 广州花都区 | 区级零售均价，跳过价基不清的桶装油 | 每天 18:35 | [花都区发改局](https://www.huadu.gov.cn/zfxxgkml/gzshdqfzhggj/) |
+| 湖南民生商品 | 省级集市周均价，仅采集明确标注 500 克或 5 升的食品 | 每天 18:35 | [湖南省发改委](https://fgw.hunan.gov.cn/fgw/jgjc11/newxxgklist.html) |
 | 食品 CPI | 全国月报，展示同比和环比百分比 | 每月 10 至 15 日 10:00 检查上月月报 | [国家统计局数据发布](https://www.stats.gov.cn/sj/zxfb/) |
 | 成品油 | 全国调价或搁浅公告。地方最高零售价以当地有效文件为准 | 每天 18:00 检查公告，有新公告才新增记录 | [国家发展改革委新闻发布](https://www.ndrc.gov.cn/xwdt/xwfb/) |
 | 蔬果上市 | 按已核验的产地、品种、年份和上市窗口展示，区分已上市和预计上市 | 有可复核的公告时补充 | [南京市农业农村局](https://nyncj.nanjing.gov.cn/nygzdt/)等 |
@@ -37,6 +42,23 @@ python scripts/fetch_cpi.py --month 2026-11
 python scripts/fetch_oil.py
 python scripts/fetch_oil.py --backfill
 ```
+
+## 多来源与历史价格
+
+首页按食品归组，每种价种优先展示最近监测期的一组报价。只有同地区、同期、同名同规格且可换算的报价才显示区间。展开可查看其余市场。点击单品进入 `/#/product/tomato` 等详情，在图例中勾选渠道。时间范围以选中序列的最后监测日为终点，周报按期末绘图。历史明细保留原始单位和来源。图表使用原生 SVG，支持触摸及左右方向键。
+
+```bash
+python scripts/update_data.py markets
+python scripts/update_data.py beijing
+python scripts/backfill.py beijing --days 90
+python scripts/backfill.py chaoyang --days 31
+```
+
+`markets` 逐一更新已注册的地方采集任务，某个来源失败后继续执行其余任务。湖南采集依赖系统 curl。回补只新增缺失的日期，实际范围取决于来源公开的目录。北京支持按月回溯，无锡重点蔬菜的曲线需与当日报价相符，同日冲突记录跳过。花都区和湖南从当前目录读取。历史查询页可能滚动更新，快照保存当时的日期、数值和原链接。
+
+新增来源时，在 `data/catalog/sources.json` 注册任务名、来源 ID、地区、允许的域名与价种、更新周期及超期天数。有多个市场时还需登记 `channels`。在 `scripts/markets.py` 实现采集与表头校验，按监测期末返回报价列表。新增任务须核对原网页、单位、可用范围与发布条件。单独运行更新命令并检查来源状态后再启用定时采集。
+
+在 `data/catalog/products.json` 维护稳定 ID、标准名和别名。未登记的名称使用原名及其散列 ID，按品类选择备用插画。详见 [SVG 绘制说明](site/assets/products/AGENTS.md)。构建后的 `/gallery.html` 提供插画尺寸预览。首页读取 `data.json`，单品页按需读取 `data/history/<id>.json`。
 
 ## 更新和复核
 

@@ -1,0 +1,16 @@
+name: 地方农产品行情
+
+on:
+  schedule:
+    - cron: "35 10 * * *" # 北京时间每天 18:35
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/refresh.yml
+    with:
+      source: markets

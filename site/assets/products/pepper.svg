@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+  <radialGradient id="leaf" cx="32%" cy="24%" r="80%">
+  <stop stop-color="#a5c954"/>
+  <stop offset="1" stop-color="#286041"/>
+  </radialGradient>
+  </defs>
+  <ellipse cx="65" cy="109" rx="39" ry="5" fill="#43371d" opacity=".1"/>
+  <path d="M63 35C27 12 17 55 30 91Q37 113 55 101Q67 114 78 102C100 105 106 56 99 41Q88 24 63 35" fill="url(#leaf)"/>
+  <path d="M62 39Q60 26 68 16" fill="none" stroke="#496038" stroke-width="5" stroke-linecap="round"/>
+  <path d="M49 46Q40 60 51 90M78 42Q89 55 78 91" fill="none" stroke="#477735" stroke-width="4" stroke-linecap="round"/>
+  <path d="M28 61Q32 40 52 45Q38 48 28 61" fill="#ffd09c"/>
+</svg>

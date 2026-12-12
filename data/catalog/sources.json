@@ -1,0 +1,13 @@
+{
+  "wholesale": {"id":"moa-wholesale","name":"农业农村部","region":"全国","types":["wholesale","index"],"hosts":["scs.moa.gov.cn","pfsc.agri.cn"],"frequency":"工作日","lag":5},
+  "retail": {"id":"yingkou-retail","name":"营口市发改委","region":"营口","types":["retail"],"hosts":["www.yingkou.gov.cn"],"frequency":"工作日","lag":5},
+  "oil": {"id":"ndrc-oil","name":"国家发展改革委","region":"全国","types":["oil"],"hosts":["www.ndrc.gov.cn"],"frequency":"调价窗口"},
+  "cpi": {"id":"nbs-cpi","name":"国家统计局","region":"全国","types":["index"],"hosts":["www.stats.gov.cn"],"frequency":"每月","lag":55},
+  "beijing": {"id":"beijing","name":"北京价格","region":"北京","types":["wholesale","retail"],"hosts":["project.fgw.beijing.gov.cn"],"frequency":"每日","lag":4,"channels":["批发市场","农贸市场","超市"],"url":"https://project.fgw.beijing.gov.cn/bmcx/menus.json"},
+  "chaoyang": {"id":"chaoyang","name":"朝阳蔬菜市场","region":"无锡","types":["wholesale"],"hosts":["www.chinachaoyang.com"],"frequency":"每日","lag":3,"url":"https://www.chinachaoyang.com/Price.aspx"},
+  "supermarket": {"id":"supermarket","name":"朝阳集团超市","region":"无锡","types":["retail"],"hosts":["www.chinachaoyang.com"],"frequency":"每日","lag":4,"url":"https://www.chinachaoyang.com/ChaoShi/Price.aspx"},
+  "sanya": {"id":"sanya","name":"三亚市发改委","region":"三亚","types":["retail"],"hosts":["fg.sanya.gov.cn"],"frequency":"工作日","lag":5,"channels":["第一农贸市场","第二农贸市场","第三农贸市场","港门村市场"],"url":"https://fg.sanya.gov.cn/fgwsite/jgjc/dhlist.shtml"},
+  "farm": {"id":"farm","name":"三亚田间地头收购价","region":"三亚","types":["origin"],"hosts":["fg.sanya.gov.cn"],"frequency":"工作日","lag":5,"url":"https://fg.sanya.gov.cn/fgwsite/jgjc/dhlist.shtml"},
+  "huadu": {"id":"huadu","name":"花都区发改局","region":"广州花都区","types":["retail"],"hosts":["www.huadu.gov.cn"],"frequency":"工作日","lag":5,"url":"https://www.huadu.gov.cn/zfxxgkml/gzshdqfzhggj/"},
+  "hunan": {"id":"hunan","name":"湖南省发改委","region":"湖南","types":["retail"],"hosts":["fgw.hunan.gov.cn"],"frequency":"每周","lag":12,"url":"https://fgw.hunan.gov.cn/fgw/jgjc11/newxxgklist.html"}
+}

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+  <radialGradient id="leaf" cx="32%" cy="24%" r="80%">
+  <stop stop-color="#a5c954"/>
+  <stop offset="1" stop-color="#286041"/>
+  </radialGradient>
+  <radialGradient id="gold" cx="32%" cy="24%" r="80%">
+  <stop stop-color="#ffe48b"/>
+  <stop offset="1" stop-color="#bc7d32"/>
+  </radialGradient>
+  </defs>
+  <ellipse cx="65" cy="109" rx="39" ry="5" fill="#43371d" opacity=".1"/>
+  <g transform="rotate(28 64 64)">
+  <ellipse cx="64" cy="61" rx="24" ry="49" fill="url(#gold)" transform="rotate(0 64 61)"/>
+  <ellipse cx="49" cy="27" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 49 27)"/>
+  <ellipse cx="49" cy="37" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 49 37)"/>
+  <ellipse cx="49" cy="47" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 49 47)"/>
+  <ellipse cx="49" cy="57" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 49 57)"/>
+  <ellipse cx="49" cy="67" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 49 67)"/>
+  <ellipse cx="49" cy="77" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 49 77)"/>
+  <ellipse cx="49" cy="87" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 49 87)"/>
+  <ellipse cx="59" cy="27" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 59 27)"/>
+  <ellipse cx="59" cy="37" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 59 37)"/>
+  <ellipse cx="59" cy="47" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 59 47)"/>
+  <ellipse cx="59" cy="57" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 59 57)"/>
+  <ellipse cx="59" cy="67" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 59 67)"/>
+  <ellipse cx="59" cy="77" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 59 77)"/>
+  <ellipse cx="59" cy="87" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 59 87)"/>
+  <ellipse cx="69" cy="27" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 69 27)"/>
+  <ellipse cx="69" cy="37" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 69 37)"/>
+  <ellipse cx="69" cy="47" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 69 47)"/>
+  <ellipse cx="69" cy="57" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 69 57)"/>
+  <ellipse cx="69" cy="67" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 69 67)"/>
+  <ellipse cx="69" cy="77" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 69 77)"/>
+  <ellipse cx="69" cy="87" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 69 87)"/>
+  <ellipse cx="79" cy="27" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 79 27)"/>
+  <ellipse cx="79" cy="37" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 79 37)"/>
+  <ellipse cx="79" cy="47" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 79 47)"/>
+  <ellipse cx="79" cy="57" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 79 57)"/>
+  <ellipse cx="79" cy="67" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 79 67)"/>
+  <ellipse cx="79" cy="77" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 79 77)"/>
+  <ellipse cx="79" cy="87" rx="4" ry="4" fill="#ffdc6a" transform="rotate(0 79 87)"/>
+  <path d="M63 113Q28 90 29 44L63 95L102 55Q91 102 63 113" fill="url(#leaf)"/>
+  </g>
+</svg>

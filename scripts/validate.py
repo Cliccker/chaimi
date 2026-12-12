@@ -7,17 +7,14 @@ from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
-from fetch_common import REQUIRED_FIELDS
+from fetch_common import REQUIRED_FIELDS, ROOT
 
-PRICE_SOURCES = {
-    "moa-wholesale": ({"scs.moa.gov.cn", "pfsc.agri.cn"}, "全国", {"wholesale", "index"}),
-    "yingkou-retail": ({"www.yingkou.gov.cn"}, "营口", {"retail"}),
-    "nbs-cpi": ({"www.stats.gov.cn"}, "全国", {"index"}),
-}
-PRICE_UNITS = {"元/公斤", "元/500克", "元/500毫升", "元/升", "元/个", "元/瓶", "元/袋"}
+SOURCES = json.loads((ROOT / "data/catalog/sources.json").read_text(encoding="utf-8"))
+PRICE_SOURCES = {source["id"]: source for source in SOURCES.values()}
+PRICE_UNITS = {"元/公斤", "元/500克", "元/500毫升", "元/升", "元/个", "元/瓶", "元/袋", "元/5升"}
 INDEX_UNITS = {"指数点", "上年同月=100"}
 GROUPS = {"粮油", "肉蛋", "蔬菜", "水果", "水产", "其他", "指数"}
-FILE_SOURCES = {"wholesale": "moa-wholesale", "retail": "yingkou-retail", "cpi": "nbs-cpi"}
+FILE_SOURCES = {key: source["id"] for key, source in SOURCES.items()}
 EXTRA_FIELDS = {"source_id", "product_id", "group", "evidence"}
 
 
@@ -52,11 +49,16 @@ def require_text(row, fields):
 
 def check_price(row, source_id):
     require_text(row, (set(REQUIRED_FIELDS) | EXTRA_FIELDS) - {"value", "mom", "yoy"})
-    hosts, region, kinds = PRICE_SOURCES[source_id]
+    source = PRICE_SOURCES[source_id]
+    hosts, region, kinds = source["hosts"], source["region"], source["types"]
+    if row.get("channel", "") not in source.get("channels", [""]):
+        raise ValueError("监测渠道不符")
     if (row["source_id"] != source_id or row["region"] != region
             or not any(valid_url(row["source_url"], host) for host in hosts)):
         raise ValueError("来源、地区与快照类型不一致")
     kind = row["price_type"]
+    if source_id == "beijing" and (row["channel"] == "批发市场") != (kind == "wholesale"):
+        raise ValueError("北京市场渠道与价种不符")
     if kind not in kinds or row["group"] not in GROUPS:
         raise ValueError("未知价格口径或商品类别")
     if row["unit"] not in (INDEX_UNITS if kind == "index" else PRICE_UNITS):
@@ -71,7 +73,8 @@ def check_price(row, source_id):
 
 
 def series_key(row):
-    return tuple(row[key] for key in ("source_id", "region", "product_id", "spec", "price_type", "unit"))
+    fields = ("source_id", "region", "product_id", "spec", "price_type", "unit")
+    return (row.get("channel", ""),) + tuple(row[key] for key in fields)
 
 
 def check_oil(row, period):
@@ -99,11 +102,13 @@ def check_oil(row, period):
 def validate_file(path):
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
-        match = re.fullmatch(r"(retail|wholesale|cpi|oil)-(\d{4}-\d{2}(?:-\d{2})?)", path.stem)
+        match = re.fullmatch(r"([a-z_]+)-(\d{4}-\d{2}(?:-\d{2})?)", path.stem)
         if not match or not isinstance(payload, dict):
             raise ValueError("快照文件名或内容结构无效")
         kind, period = match.groups()
         period_end(period)
+        if kind not in SOURCES:
+            raise ValueError("未知来源")
         if (len(period) == 7) != (kind == "cpi"):
             raise ValueError("快照日期粒度与来源不符")
         if kind == "oil":

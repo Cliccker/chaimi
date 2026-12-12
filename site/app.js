@@ -1,7 +1,8 @@
 const national = '全国';
 const regionKey = 'chaimi.price-region';
 const typeKey = 'chaimi.price-type';
-const typeLabels = { wholesale: '批发价', retail: '零售价' };
+import { drawChart } from './chart.js';
+const typeLabels = { origin: '产地价', wholesale: '批发价', retail: '零售价' };
 const dayInChina = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'
 });
@@ -113,82 +114,138 @@ function delta(row) {
   return node('p', 'delta', '较 ', time(previous.period), ' ', node('strong', tone.trim(), value, rate));
 }
 
-function trend(row) {
-  const history = Array.isArray(row.history) ? row.history : [];
-  const byPeriod = new Map([row.previous, ...history, row]
-    .filter(point => point?.period && Number.isFinite(point.value))
-    .map(point => [point.period, point]));
-  const points = [...byPeriod.values()].sort((a, b) => a.period.localeCompare(b.period)).slice(-7);
-  if (points.length < 2) return null;
+const sourceSelect = byId('price-source');
+const unitSelect = byId('price-unit');
+const more = byId('more');
+const detail = byId('product');
+const dayMs = 86400000;
+const todayISO = `${today.year}-${today.month}-${today.day}`;
+const endDate = period => period.split(' 至 ').at(-1);
+const channelId = row => `${row.kind}/${row.channel || ''}`;
+const sourceName = row => [row.source_name, row.channel].filter(Boolean).join(' · ');
+const mass = unit => ['元/500克', '元/公斤', '元/斤'].includes(unit);
+let limit = 12;
 
-  const values = points.map(point => point.value);
-  const low = Math.min(...values);
-  const range = Math.max(...values) - low;
-  const coordinates = values.map((value, index) => [
-    6 + index * 228 / (values.length - 1), range ? 39 - 31 * (value - low) / range : 24
-  ]);
-  const svg = (name, attributes) => {
-    const element = document.createElementNS('http://www.w3.org/2000/svg', name);
-    for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
-    return element;
-  };
-  const chart = svg('svg', { class: 'trend', viewBox: '0 0 240 45', 'aria-hidden': 'true' });
-  chart.append(svg('line', { x1: 6, y1: 39, x2: 234, y2: 39 }));
-  chart.append(svg('polyline', { points: coordinates.map(point => point.join(',')).join(' ') }));
-  chart.append(...coordinates.map(([cx, cy]) => svg('circle', { cx, cy, r: 2.6 })));
-
-  const header = node('thead', '', node('tr', '', node('th', '', '监测期'), node('th', '', `价格（${row.unit}）`)));
-  const rows = points.map(point => node('tr', '', node('td', '', time(point.period)),
-    node('td', '', link({ url: point.source_url, name: number.format(point.value) }) || number.format(point.value))));
-  const table = node('table', 'trend-data', node('caption', 'visually-hidden', `${row.category}同口径价格`), header, node('tbody', '', ...rows));
-  return node('details', '', node('summary', '', `近期走势 · ${points.length} 期`), chart, table);
+function converted(row, unit) {
+  if (!mass(row.unit)) return row;
+  const factor = (row.unit === '元/公斤' ? 1 : 2) / (unit === '元/斤' ? 2 : 1);
+  const scale = point => ({ ...point, value: point.value * factor });
+  return { ...scale(row), unit, previous: row.previous && scale(row.previous), history: row.history?.map(scale) };
 }
 
-function priceCard(row) {
-  const labels = node('div', 'card-top', tag(categoryOf(row), categoryTone(categoryOf(row))),
-    tag(row.region, 'tone-neutral'), row.stale ? tag('待更新', 'tone-gold') : null);
-  return node('article', 'card', labels, node('h3', '', row.category), row.spec ? node('p', 'spec', row.spec) : null,
-    node('p', 'price-figure', node('span', 'value', number.format(row.value)), node('span', 'unit', row.unit)),
-    delta(row), metadata([['监测期', time(row.period)], ['发布日期', time(row.published_at)], ['来源', link(priceSource(row))]]),
-    trend(row), row.evidence ? node('details', '', node('summary', '', '数据依据'), node('p', '', row.evidence)) : null);
+function illustration(slug) {
+  const image = new Image();
+  image.src = `./assets/products/${data.products[slug].icon || slug}.svg`;
+  image.alt = '';
+  return image;
 }
 
-function coverageGap(region, type) {
-  const alternateType = type === 'retail' ? 'wholesale' : 'retail';
-  const sameRegion = data.prices.find(row => row.region === region && row.price_type === alternateType);
-  const sameType = data.prices.find(row => row.region === national && row.price_type === type) ||
-    data.prices.find(row => row.price_type === type);
-  const actions = [sameType, sameRegion].filter(Boolean).map(row => {
-    const button = node('button', '', `查看${row.region}${typeLabels[row.price_type]}`);
-    button.type = 'button';
-    button.addEventListener('click', () => {
-      regionSelect.value = row.region;
-      selectPriceType(row.price_type);
-      store(typeKey, row.price_type);
-      regionSelect.focus();
-      regionSelect.dispatchEvent(new Event('change'));
-    });
-    return button;
-  });
-  return node('div', 'empty', node('p', '', `暂无${region}${typeLabels[type]}记录。`),
-    actions.length ? node('div', 'coverage-actions', ...actions) : null);
+function productLink(slug, label) {
+  const anchor = node('a', 'product-link', label);
+  anchor.href = `#/product/${slug}`;
+  return anchor;
 }
 
-function renderPrices() {
+function groupBy(rows, key) {
+  const groups = new Map();
+  for (const row of rows) {
+    const id = key(row);
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id).push(row);
+  }
+  return groups;
+}
+
+function quoteLine(row) {
+  const display = converted(row, unitSelect.value);
+  const history = productLink(row.slug, '该渠道历史');
+  history.href += `?channel=${encodeURIComponent(channelId(row))}`;
+  return node('div', 'quote-line', node('strong', '', `${number.format(display.value)} ${display.unit}`), ' · ', history,
+    node('p', '', `${row.region} · ${typeLabels[row.price_type]} · `, link({ name: sourceName(row), url: row.source_url })),
+    node('p', '', `${row.category} · ${row.spec} · ${row.value} ${row.unit} · ${row.period}${row.stale ? ' · 待更新' : ''}`),
+    delta(display), node('details', '', node('summary', '', '数据依据'), node('p', '', row.evidence)));
+}
+
+function priceCard(rows) {
+  const { slug, group } = rows[0];
+  const title = node('h3', '', productLink(slug, data.products[slug].name));
+  const card = node('article', 'card food-card', node('div', 'product-head', illustration(slug),
+    node('div', '', tag(group, categoryTone(group)), title)));
+  for (const type of Object.keys(typeLabels)) {
+    const matches = rows.filter(row => row.price_type === type);
+    if (!matches.length) continue;
+    const first = matches[0];
+    const comparable = matches.filter(row => row.region === first.region && row.period === first.period &&
+      row.spec === first.spec && row.category === first.category && row.stale === first.stale &&
+      (row.unit === first.unit || mass(row.unit) && mass(first.unit)));
+    const quotes = comparable.map(row => converted(row, unitSelect.value));
+    const amounts = quotes.map(row => row.value);
+    const low = Math.min(...amounts);
+    const high = Math.max(...amounts);
+    const figure = low === high ? number.format(low) : `${number.format(low)}–${number.format(high)}`;
+    const scope = comparable.length > 1 ? `${first.region} · ${comparable.length} 个渠道` : `${first.region} · ${first.channel || first.source_name}`;
+    card.append(node('div', 'snapshot', node('div', '', node('b', '', typeLabels[type]),
+      node('strong', '', figure, node('small', '', ` ${quotes[0].unit}`))),
+      node('p', '', `${scope} · ${first.period}${first.stale ? ' · 待更新' : ''}`)));
+  }
+  card.append(node('details', '', node('summary', '', `展开 ${rows.length} 条报价`), ...rows.map(quoteLine)),
+    productLink(slug, '查看历史价格 ↗'));
+  return card;
+}
+
+function renderPrices(reset = true) {
   if (!data) return;
-  const type = priceType();
+  if (reset) limit = 12;
   const region = regionSelect.value;
-  const candidates = data.prices.filter(row => row.price_type === type && row.region === region);
+  const type = priceType();
+  const regional = data.prices.filter(row => typeLabels[row.price_type] && (!region || row.region === region));
+  const channels = new Map(regional.map(row => [channelId(row), sourceName(row)]));
+  options(sourceSelect, [['', '全部来源'], ...channels], stored('chaimi.source') || '');
+  const candidates = regional.filter(row => (!sourceSelect.value || channelId(row) === sourceSelect.value) &&
+    (type === 'all' || row.price_type === type));
   const groups = [...new Set(candidates.map(categoryOf))];
   options(categorySelect, [['', '全部品类'], ...groups.map(group => [group, group])]);
-  const group = categorySelect.value;
   const query = search.value.trim().toLowerCase();
-  const results = candidates.filter(row => (!group || categoryOf(row) === group) &&
-    (!query || `${row.category} ${row.spec || ''} ${categoryOf(row)}`.toLowerCase().includes(query)));
-  byId('price-status').textContent = `${region} · ${typeLabels[type]} · ${results.length} 项`;
-  byId('price-list').replaceChildren(...(results.length ? results.map(priceCard) : [candidates.length
-    ? empty('没有符合筛选条件的食品。')
-    : coverageGap(region, type)]));
+  const results = candidates.filter(row => {
+    const product = data.products[row.slug];
+    return (!categorySelect.value || row.group === categorySelect.value) &&
+      [product.name, ...product.aliases, row.category, row.spec, row.region, sourceName(row), row.group]
+        .some(text => text.toLowerCase().includes(query));
+  });
+  const priority = ['tomato', 'cucumber', 'cabbage', 'potato', 'egg', 'pepper', 'carrot', 'spinach', 'radish'];
+  const rank = slug => priority.includes(slug) ? priority.indexOf(slug) : slug.startsWith('item-') ? 100 : 50;
+  const cards = [...groupBy(results, row => row.slug).values()].sort((a, b) => rank(a[0].slug) - rank(b[0].slug));
+  byId('price-status').textContent = `${cards.length} 种食品 · ${results.length} 条报价 · 各价种优先显示最近监测期，展开查看全部来源`;
+  byId('price-list').replaceChildren(...cards.slice(0, limit).map(priceCard));
+  if (!cards.length) {
+    const clear = node('button', '', '清除筛选');
+    clear.onclick = () => {
+      search.value = categorySelect.value = regionSelect.value = '';
+      selectPriceType('all');
+      for (const key of [regionKey, typeKey, 'chaimi.source']) store(key, '');
+      renderPrices();
+    };
+    byId('price-list').append(node('div', 'empty', '当前筛选没有报价。', clear));
+  }
+  more.hidden = cards.length <= limit;
+  more.textContent = `显示更多 · 还有 ${cards.length - limit} 种`;
+}
+
+function renderSources() {
+  const cards = Object.entries(data.sources).map(([key, source]) => {
+    const rows = key === 'oil' ? data.oil : data.prices.filter(row => row.kind === key);
+    const latest = rows[0];
+    const status = data.statuses[key];
+    const state = !latest ? '暂无数据' : latest.stale ? '待更新' : status?.ok ? '正常' : '未检查';
+    const url = latest?.source_url || latest?.source?.url || source.url;
+    return node('article', 'card', tag(state, state === '正常' ? '' : 'tone-gold'),
+      node('h3', '', link({ name: source.name, url })),
+      node('p', 'spec', `${source.region} · ${source.frequency} · ${rows.length} 条记录`),
+      metadata([['最新监测', latest?.period], ['最近检查', status?.checked_at],
+        ['上次成功', status?.last_success || (status?.ok ? status.checked_at : null)], ['说明', status?.error],
+        ['渠道', source.channels?.join('、')]]));
+  });
+  byId('source-list').replaceChildren(...cards);
 }
 
 function renderPriceContext() {
@@ -242,7 +299,10 @@ function seasonMatches(season) {
 function seasonCard(row) {
   const observed = row.status === 'observed';
   const dates = row.start === row.end ? seasonDate(row.start) : `${seasonDate(row.start)}至${seasonDate(row.end)}`;
-  return node('article', 'card', node('div', 'card-top', tag(observed ? '已报道上市' : '预计上市', observed ? '' : 'tone-gold'), tag(`产地 · ${row.area}`, 'tone-neutral')),
+  const entry = Object.entries(data.products).find(([, item]) => item.name === row.product);
+  const art = entry ? illustration(entry[0]) : null;
+  if (art) art.className = 'season-icon';
+  return node('article', 'card', art, node('div', 'card-top', tag(observed ? '已报道上市' : '预计上市', observed ? '' : 'tone-gold'), tag(`产地 · ${row.area}`, 'tone-neutral')),
     node('h3', '', row.product), node('p', 'spec', dates),
     row.published_at ? node('p', 'spec', '报道日期 ', time(row.published_at)) : null,
     node('p', 'card-body', row.evidence), link(row.source, ' ↗'), seasonMatches(row));
@@ -314,7 +374,7 @@ function renderEnergy() {
 }
 
 function renderNavigation() {
-  const active = location.hash || '#food';
+  const active = location.hash.startsWith('#/product/') ? '#food' : location.hash || '#food';
   for (const anchor of document.querySelectorAll('header nav a')) {
     if (anchor.hash === active) anchor.setAttribute('aria-current', 'location');
     else anchor.removeAttribute('aria-current');
@@ -332,13 +392,15 @@ async function load() {
     const payload = await response.json();
     if (!['prices', 'seasons', 'energy', 'oil'].every(key => Array.isArray(payload[key]))) throw new Error('Invalid data');
     data = payload;
-    const regions = [...new Set(data.prices.map(row => row.region))].filter(region => region && region !== national);
-    options(regionSelect, [[national, national], ...regions.map(region => [region, region])], stored(regionKey) || national);
-    const savedType = stored(typeKey);
-    if (regionSelect.value !== national && !data.prices.some(row => row.region === regionSelect.value && row.price_type === 'wholesale')) {
-      selectPriceType('retail');
+    data.prices.sort((a, b) => endDate(b.period).localeCompare(endDate(a.period)));
+    for (const row of data.prices) {
+      row.stale ||= Date.parse(todayISO) - Date.parse(endDate(row.period)) > data.sources[row.kind].lag * dayMs;
     }
+    const regions = [...new Set(data.prices.filter(row => typeLabels[row.price_type]).map(row => row.region))];
+    options(regionSelect, [['', '全部地区'], ...regions.map(region => [region, region])], stored(regionKey) || '');
+    const savedType = stored(typeKey);
     if (Object.hasOwn(typeLabels, savedType)) selectPriceType(savedType);
+    unitSelect.value = stored('chaimi.unit') === '元/公斤' ? '元/公斤' : '元/斤';
     const areas = [...new Set(data.energy.map(row => row.area))];
     options(energyRegion, [['', '全部地区'], ...areas.map(area => [area, area])]);
     renderPrices();
@@ -346,6 +408,8 @@ async function load() {
     renderSeasons();
     renderOil();
     renderEnergy();
+    renderSources();
+    route();
     byId('data-error').hidden = true;
   } catch (error) {
     data = null;
@@ -362,10 +426,14 @@ options(seasonMonth, Array.from({ length: 12 }, (_, index) => [String(index + 1)
 for (const control of document.querySelectorAll('input[name="price-type"]')) {
   control.addEventListener('change', () => {
     store(typeKey, control.value);
+    if (control.value !== 'all' && !data.prices.some(row => channelId(row) === sourceSelect.value && row.price_type === control.value)) {
+      store('chaimi.source', '');
+    }
     renderPrices();
   });
 }
 regionSelect.addEventListener('change', () => {
+  store('chaimi.source', '');
   store(regionKey, regionSelect.value);
   renderPrices();
 });
@@ -374,6 +442,190 @@ search.addEventListener('input', renderPrices);
 seasonMonth.addEventListener('change', renderSeasons);
 energyRegion.addEventListener('change', renderEnergy);
 retry.addEventListener('click', load);
-window.addEventListener('hashchange', renderNavigation);
+more.onclick = () => {
+  limit += 24;
+  renderPrices(false);
+};
+sourceSelect.onchange = () => {
+  store('chaimi.source', sourceSelect.value);
+  if (sourceSelect.value && !data.prices.some(row => channelId(row) === sourceSelect.value && row.price_type === priceType())) {
+    selectPriceType('all');
+    store(typeKey, 'all');
+  }
+  renderPrices();
+};
+unitSelect.onchange = () => {
+  store('chaimi.unit', unitSelect.value);
+  renderPrices();
+};
+window.addEventListener('hashchange', route);
 renderNavigation();
 load();
+
+let routeVersion = 0;
+let resizeChart;
+const homeTitle = document.title;
+
+async function route() {
+  renderNavigation();
+  if (!data) return;
+  const version = ++routeVersion;
+  resizeChart?.disconnect();
+  const [path, query] = location.hash.split('?');
+  const slug = path.match(/^#\/product\/([a-z0-9-]+)$/)?.[1];
+  for (const section of document.querySelectorAll('main > .section, .hero')) section.hidden = Boolean(slug);
+  detail.hidden = !slug;
+  document.title = homeTitle;
+  if (!slug) {
+    detail.replaceChildren();
+    byId(location.hash.slice(1))?.scrollIntoView();
+    return;
+  }
+  window.scrollTo(0, 0);
+  const back = node('a', 'back', '← 返回食品行情');
+  back.href = '#food';
+  detail.replaceChildren(back, node('p', 'result-line', '正在加载历史价格…'));
+  if (!data.prices.some(row => row.slug === slug)) {
+    detail.replaceChildren(back, empty('尚未收录该商品。'));
+    return;
+  }
+  try {
+    const response = await fetch(`./data/history/${slug}.json`, { cache: 'no-cache' });
+    if (!response.ok) throw new Error(response.status);
+    const rows = await response.json();
+    if (version !== routeVersion) return;
+    detail.replaceChildren(back);
+    showProduct(slug, rows, new URLSearchParams(query).get('channel') || sourceSelect.value);
+  } catch (error) {
+    if (version !== routeVersion) return;
+    const button = node('button', '', '重新加载');
+    button.onclick = route;
+    detail.replaceChildren(back, empty('历史价格暂时无法加载。'), button);
+    console.error(error);
+  }
+}
+
+function field(label, entries, initial) {
+  const select = node('select');
+  options(select, entries, initial);
+  detail.querySelector('.filters').append(node('label', 'field', label, select));
+  return select;
+}
+
+function showProduct(slug, rows, channel) {
+  const product = data.products[slug];
+  document.title = `${product.name}历史价格 · 柴米油盐`;
+  const filters = node('div', 'filters');
+  const legend = node('div', 'legend');
+  const output = node('div', 'history-output');
+  detail.append(node('div', 'detail-head', illustration(slug), node('div', '',
+    node('h1', '', product.name), node('p', 'spec', [rows[0].group, ...product.aliases].join(' · ')))),
+    node('h2', '', '历史价格'), filters, legend, output);
+  const regions = [...new Set(rows.map(row => row.region))];
+  const selectedSource = rows.find(row => channelId(row) === channel);
+  const preferred = selectedSource?.region || regionSelect.value;
+  const region = field('地区', [['', '全部地区'], ...regions.map(name => [name, name])],
+    regions.includes(preferred) ? preferred : regions.includes('北京') ? '北京' : '');
+  const types = [...new Set(rows.map(row => row.price_type))];
+  const type = field('价种', [['', '全部价种'], ...types.map(key => [key, typeLabels[key]])]);
+  const units = [...new Set(rows.flatMap(row => mass(row.unit) ? ['元/斤', '元/公斤'] : [row.unit]))];
+  const unit = field('单位', units.map(name => [name, name]), unitSelect.value);
+  const range = field('时间', [['7', '7 天'], ['30', '30 天'], ['90', '90 天'], ['365', '1 年'], ['', '全部'], ['custom', '自定义']], '90');
+  const custom = node('div', 'filters');
+  const dates = rows.flatMap(row => row.history.map(point => endDate(point.period))).sort();
+  const inputs = ['起始日期', '结束日期'].map((label, index) => {
+    const input = node('input');
+    input.type = 'date';
+    input.value = index ? dates.at(-1) : dates[0];
+    custom.append(node('label', 'field', label, input));
+    return input;
+  });
+  filters.after(custom);
+  const palette = ['#23664f', '#bb4b31', '#4864a3', '#946414', '#824783', '#087f88', '#9e3b68'];
+  rows.sort((a, b) => a.region.localeCompare(b.region, 'zh') || b.price_type.localeCompare(a.price_type));
+  const choices = rows.map((row, index) => {
+    const check = node('input');
+    check.type = 'checkbox';
+    check.checked = !selectedSource || channelId(row) === channel;
+    const label = `${row.region} · ${typeLabels[row.price_type]} · ${row.channel || row.source_name} · ${row.category} ${row.spec}`;
+    const color = palette[index] || `hsl(${(index * 137) % 360} 58% 34%)`;
+    const control = node('label', '', check, label);
+    control.style.setProperty('--series', color);
+    legend.append(control);
+    return { row, check, label, color, control };
+  });
+  function plot() {
+    custom.hidden = range.value !== 'custom';
+    output.replaceChildren();
+    const selected = [];
+    for (const choice of choices) {
+      const { row, check, control } = choice;
+      control.hidden = Boolean(region.value && row.region !== region.value || type.value && row.price_type !== type.value ||
+        (mass(row.unit) ? !mass(unit.value) : row.unit !== unit.value));
+      if (!control.hidden && check.checked) selected.push({ ...converted(row, unit.value), label: choice.label, color: choice.color });
+    }
+    if (!selected.length) {
+      output.append(empty('请勾选报价渠道，或切换地区和价种。'));
+      return;
+    }
+    const latest = Math.max(...selected.map(row => Date.parse(endDate(row.period))));
+    const start = custom.hidden ? (range.value ? latest - (Number(range.value) - 1) * dayMs : -Infinity) : Date.parse(inputs[0].value);
+    const end = custom.hidden ? latest : Date.parse(inputs[1].value);
+    const lines = selected.map(row => ({ ...row, history: row.history.filter(point => {
+      const day = Date.parse(endDate(point.period));
+      return day >= start && day <= end;
+    }) })).filter(row => row.history.length);
+    if (!lines.length) {
+      output.append(empty(start > end ? '起始日期应早于或等于结束日期。' : '所选期间暂无观测。'));
+      return;
+    }
+    if (lines.length < selected.length) {
+      output.append(node('p', 'result-line', `有 ${selected.length - lines.length} 个所选渠道在此期间暂无记录。`));
+    }
+    const chart = node('div', 'chart');
+    output.append(chart);
+    drawChart(chart, lines, unit.value);
+    output.append(node('p', 'result-line', '日期按监测期末排列，断线表示缺报。各渠道独立统计，均价为所选期间的观测均值。'));
+    const stats = node('div', 'story-grid');
+    for (const row of lines) {
+      const values = row.history.map(point => point.value);
+      const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+      const last = row.history.at(-1);
+      const records = node('details', '', node('summary', '', `历史明细 · ${values.length} 期`));
+      records.ontoggle = () => {
+        if (!records.open || records.children.length > 1) return;
+        for (const point of [...row.history].reverse()) {
+          records.append(node('div', 'record', time(point.period), link({ name: `${point.original} ${point.unit} ↗`, url: point.source_url })));
+        }
+      };
+      const stale = row.stale || Date.parse(todayISO) - Date.parse(endDate(row.period)) > data.sources[row.kind].lag * dayMs;
+      stats.append(node('article', 'card', node('b', '', row.label),
+        node('p', 'spec', `期内末次 · ${last.period}${stale ? ' · 来源待更新' : ''}`),
+        node('p', 'price-figure', node('span', 'value', number.format(last.value)), row.unit),
+        delta({ ...last, unit: row.unit, previous: row.history.at(-2) }),
+        metadata([['最低', number.format(Math.min(...values))], ['最高', number.format(Math.max(...values))],
+          ['均价', number.format(Number(mean.toFixed(3)))], ['来源', link({ name: sourceName(row), url: last.source_url })]]), records));
+    }
+    output.append(stats);
+  }
+  filters.onchange = event => {
+    if (event.target === region || event.target === type) {
+      choices.forEach(choice => { choice.check.checked = true; });
+    }
+    plot();
+  };
+  legend.onchange = custom.onchange = plot;
+  plot();
+  let width = output.clientWidth;
+  resizeChart = new ResizeObserver(() => {
+    if (width === output.clientWidth) return;
+    width = output.clientWidth;
+    plot();
+  });
+  resizeChart.observe(output);
+  const seasons = data.seasons.filter(row => row.product === product.name);
+  if (seasons.length) detail.append(node('h2', '', '时令消息'), ...seasons.map(seasonCard));
+  const related = [...new Set(data.prices.filter(row => row.group === rows[0].group && row.slug && row.slug !== slug)
+    .map(row => row.slug))].slice(0, 6);
+  if (related.length) detail.append(node('div', 'related', '同类食品', ...related.map(id => productLink(id, data.products[id].name))));
+}

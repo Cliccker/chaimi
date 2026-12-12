@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+  <radialGradient id="gold" cx="32%" cy="24%" r="80%">
+  <stop stop-color="#ffe48b"/>
+  <stop offset="1" stop-color="#bc7d32"/>
+  </radialGradient>
+  </defs>
+  <ellipse cx="65" cy="109" rx="39" ry="5" fill="#43371d" opacity=".1"/>
+  <g transform="rotate(31 64 64)">
+  <path d="M46 107Q37 56 27 22" fill="none" stroke="#458043" stroke-width="6" stroke-linecap="round"/>
+  <path d="M46 107l-3 -12" fill="none" stroke="#dddca6" stroke-width="6" stroke-linecap="round"/>
+  <path d="M53 107Q44 56 41 29" fill="none" stroke="#458043" stroke-width="6" stroke-linecap="round"/>
+  <path d="M53 107l-3 -12" fill="none" stroke="#dddca6" stroke-width="6" stroke-linecap="round"/>
+  <path d="M60 107Q51 56 55 22" fill="none" stroke="#458043" stroke-width="6" stroke-linecap="round"/>
+  <path d="M60 107l-3 -12" fill="none" stroke="#dddca6" stroke-width="6" stroke-linecap="round"/>
+  <path d="M67 107Q58 56 69 29" fill="none" stroke="#458043" stroke-width="6" stroke-linecap="round"/>
+  <path d="M67 107l-3 -12" fill="none" stroke="#dddca6" stroke-width="6" stroke-linecap="round"/>
+  <path d="M74 107Q65 56 83 22" fill="none" stroke="#458043" stroke-width="6" stroke-linecap="round"/>
+  <path d="M74 107l-3 -12" fill="none" stroke="#dddca6" stroke-width="6" stroke-linecap="round"/>
+  <path d="M81 107Q72 56 97 29" fill="none" stroke="#458043" stroke-width="6" stroke-linecap="round"/>
+  <path d="M81 107l-3 -12" fill="none" stroke="#dddca6" stroke-width="6" stroke-linecap="round"/>
+  <path d="M38 69L85 69L86 78L39 78Z" fill="url(#gold)"/>
+  </g>
+</svg>

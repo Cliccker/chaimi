@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>农产品图鉴 · 柴米油盐</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="wrap">
+  <h1>农产品图鉴</h1>
+  <label class="field">预览尺寸<select id="size"><option>32</option><option>64</option><option selected>128</option><option>256</option></select></label>
+  <div id="gallery"></div>
+  <script type="module">
+    const select = document.querySelector('select');
+    const gallery = document.querySelector('#gallery');
+    const { products } = await (await fetch('./data.json')).json();
+    for (const [slug, product] of Object.entries(products)) {
+      if (slug.startsWith('item-')) continue;
+      const figure = document.createElement('figure');
+      const image = new Image();
+      image.src = `assets/products/${slug}.svg`;
+      image.alt = '';
+      figure.append(image, product.name);
+      gallery.append(figure);
+      try {
+        await image.decode();
+      } catch {
+        figure.append(' · 插画加载失败');
+      }
+    }
+    select.onchange = () => gallery.style.setProperty('--size', `${select.value}px`);
+    select.onchange();
+  </script>
+</body>
+</html>
