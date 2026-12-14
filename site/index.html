@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f6ef">
-  <meta name="description" content="查看全国和地方的食品价格、时令上市消息，以及成品油调价和居民能源查价指引。">
-  <title>柴米油盐 · 民生价格观察</title>
+  <meta name="description" content="你有多久没关心粮食和蔬菜了？查看全国和地方的食材价格变化、时令上市消息，以及成品油调价和居民能源查价指引。">
+  <title>柴米油盐 · 关心粮食和蔬菜</title>
   <link rel="stylesheet" href="./styles.css">
   <script src="./app.js" type="module"></script>
 </head>
@@ -15,10 +15,15 @@
     <div class="wrap header-inner">
       <a class="wordmark" href="#top"><span class="brand-mark" aria-hidden="true"></span>柴米油盐</a>
       <nav aria-label="主要导航">
-        <a href="#food">食品行情</a>
-        <a href="#seasonal">时令日历</a>
-        <a href="#energy">能源</a>
-        <a href="#sources">数据来源</a>
+        <div class="nav-group nav-primary">
+          <a href="#food" data-tab="food">粮食与蔬菜</a>
+          <a href="#game" data-tab="game">猜菜价</a>
+        </div>
+        <span class="nav-divider" aria-hidden="true"></span>
+        <div class="nav-group nav-secondary" aria-label="次要标签">
+          <a href="#energy" data-tab="energy">能源查价</a>
+          <a href="#sources" data-tab="sources">数据来源</a>
+        </div>
       </nav>
     </div>
   </header>
@@ -26,13 +31,17 @@
   <main class="wrap" id="main">
     <section class="hero" aria-labelledby="intro-title">
       <div class="hero-copy">
-        <p class="eyebrow"><span aria-hidden="true"></span>民生价格观察</p>
-        <h1 id="intro-title">今天菜价怎么样？</h1>
-        <p>选一种食材，查产地、批发和零售价的变化。</p>
+        <p class="eyebrow"><span aria-hidden="true"></span>柴米油盐 · 关心粮食和蔬菜</p>
+        <h1 id="intro-title">你有多久没关心粮食和蔬菜了？</h1>
+        <p>从一斤菜、一袋米的价钱起落里，看产地、批发与零售变化，也看四季时令。</p>
+        <div class="hero-actions">
+          <a class="px-btn px-btn-primary" href="#game">来猜 5 道今日菜价 →</a>
+          <a class="px-btn px-btn-ghost" href="#seasonal">时令日历 ↓</a>
+        </div>
       </div>
       <div class="hero-art" aria-hidden="true">
-        <img src="assets/products/cabbage.svg" alt=""><img src="assets/products/carrot.svg" alt="">
-        <img src="assets/products/tomato.svg" alt=""><img src="assets/products/garlic.svg" alt="">
+        <img src="assets/products/rice.svg" alt=""><img src="assets/products/cabbage.svg" alt="">
+        <img src="assets/products/tomato.svg" alt=""><img src="assets/products/carrot.svg" alt="">
       </div>
     </section>
 
@@ -40,6 +49,19 @@
       <p>数据暂时无法加载，请重试。</p>
       <button id="retry" type="button">重新加载</button>
     </div>
+
+    <section class="section" id="game" aria-labelledby="game-title" hidden>
+      <div class="section-head">
+        <div>
+          <p class="eyebrow"><span aria-hidden="true"></span>像素小挑战 · 连猜 5 轮</p>
+          <h2 id="game-title">猜猜今天菜价是多少？</h2>
+          <p>随机抽取 5 种真实在售食材，填下你心里的单价（元/斤），看看你离人间烟火有多近。</p>
+        </div>
+      </div>
+      <div id="game-root" class="game-stage">
+        <p class="result-line">正在准备今日食材题库…</p>
+      </div>
+    </section>
 
     <section class="section" id="food" aria-labelledby="food-title">
       <div class="section-head">
@@ -79,21 +101,24 @@
       <div class="section-head">
         <div>
           <h2 id="season-title">时令日历</h2>
-          <p>查看各地已上市或预计上市的农产品。</p>
+          <p>悬浮图标看本月什么“上线了”，点击查看详细上市报道与同品行情。</p>
         </div>
-        <label class="field">月份
-          <select id="season-month" aria-label="时令月份"></select>
-        </label>
+        <div class="cal-legend" aria-label="图例">
+          <span class="cal-legend-item"><i class="dot-observed" aria-hidden="true"></i>已报道上线</span>
+          <span class="cal-legend-item"><i class="dot-expected" aria-hidden="true"></i>预计上线</span>
+        </div>
       </div>
-      <p class="result-line" id="season-status" role="status">正在加载时令消息…</p>
-      <div class="story-grid" id="season-list"></div>
+      <p class="result-line" id="season-status" role="status">正在加载时令日历…</p>
+      <div class="season-cal" id="season-calendar"></div>
+      <div class="season-detail" id="season-detail" aria-live="polite"></div>
     </section>
 
-    <section class="section" id="energy" aria-labelledby="energy-title">
+    <section class="section" id="energy" aria-labelledby="energy-title" hidden>
       <div class="section-head">
         <div>
-          <h2 id="energy-title">能源价格</h2>
-          <p>查看全国成品油调价公告，以及各地居民电价和燃气价格查询指引。</p>
+          <p class="eyebrow"><span aria-hidden="true"></span>次要参考 · 日常能源</p>
+          <h2 id="energy-title">能源查价</h2>
+          <p>除粮食与蔬菜之外，查看全国成品油调价公告及各地居民电价、燃气查价指引。</p>
         </div>
       </div>
       <div class="energy-layout">
@@ -121,8 +146,13 @@
         </div>
       </div>
     </section>
-    <section class="section" id="sources">
-      <div class="section-head"><h2>数据来源</h2></div>
+    <section class="section" id="sources" hidden>
+      <div class="section-head">
+        <div>
+          <p class="eyebrow"><span aria-hidden="true"></span>次要参考 · 透明溯源</p>
+          <h2>数据来源</h2>
+        </div>
+      </div>
       <div id="source-list" class="story-grid"></div>
     </section>
     <section id="product" hidden></section>
@@ -130,7 +160,7 @@
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <p>柴米油盐 <span>·</span> 民生价格观察</p>
+      <p>柴米油盐 <span>·</span> 关心粮食和蔬菜</p>
       <a href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
     </div>
   </footer>

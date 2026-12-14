@@ -2,6 +2,7 @@ const national = '全国';
 const regionKey = 'chaimi.price-region';
 const typeKey = 'chaimi.price-type';
 import { drawChart } from './chart.js';
+import { initPriceGame } from './game.js';
 const typeLabels = { origin: '产地价', wholesale: '批发价', retail: '零售价' };
 const dayInChina = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'
@@ -14,7 +15,6 @@ const byId = id => document.getElementById(id);
 const regionSelect = byId('price-region');
 const categorySelect = byId('price-category');
 const search = byId('price-search');
-const seasonMonth = byId('season-month');
 const energyRegion = byId('energy-region');
 const retry = byId('retry');
 let data;
@@ -296,24 +296,112 @@ function seasonMatches(season) {
   }));
 }
 
+function seasonIconSlug(productName) {
+  const exact = Object.entries(data.products).find(([, item]) =>
+    item.name === productName || item.aliases?.includes(productName));
+  if (exact) return exact[1].icon || exact[0];
+  const rules = [
+    [/橘|橙|柑/, 'orange'], [/茄/, 'eggplant'], [/白菜/, 'cabbage'], [/番茄|西红柿/, 'tomato'],
+    [/黄瓜/, 'cucumber'], [/草莓/, 'strawberry'], [/苹果/, 'apple'], [/胡萝卜/, 'carrot'],
+    [/萝卜/, 'radish'], [/西瓜/, 'watermelon'], [/香蕉/, 'banana'], [/南瓜/, 'pumpkin'],
+    [/土豆|马铃薯/, 'potato'], [/玉米/, 'corn'], [/椒/, 'pepper'], [/葱/, 'scallion'],
+  ];
+  return rules.find(([pattern]) => pattern.test(productName))?.[1] || 'generic';
+}
+
+function seasonIcon(productName) {
+  const image = new Image();
+  image.src = `./assets/products/${seasonIconSlug(productName)}.svg`;
+  image.alt = '';
+  return image;
+}
+
 function seasonCard(row) {
   const observed = row.status === 'observed';
   const dates = row.start === row.end ? seasonDate(row.start) : `${seasonDate(row.start)}至${seasonDate(row.end)}`;
-  const entry = Object.entries(data.products).find(([, item]) => item.name === row.product);
-  const art = entry ? illustration(entry[0]) : null;
-  if (art) art.className = 'season-icon';
-  return node('article', 'card', art, node('div', 'card-top', tag(observed ? '已报道上市' : '预计上市', observed ? '' : 'tone-gold'), tag(`产地 · ${row.area}`, 'tone-neutral')),
+  const art = seasonIcon(row.product);
+  art.className = 'season-icon';
+  return node('article', 'card season-detail-card', art,
+    node('div', 'card-top', tag(observed ? '已报道上线' : '预计上线', observed ? '' : 'tone-gold'), tag(`产地 · ${row.area}`, 'tone-neutral')),
     node('h3', '', row.product), node('p', 'spec', dates),
     row.published_at ? node('p', 'spec', '报道日期 ', time(row.published_at)) : null,
     node('p', 'card-body', row.evidence), link(row.source, ' ↗'), seasonMatches(row));
 }
 
+function shortArea(area) {
+  return area.replace(/^.*?省/, '').replace(/^.*?自治区/, '').slice(0, 6);
+}
+
+let activeSeasonId = null;
+
 function renderSeasons() {
   if (!data) return;
-  const rows = data.seasons.filter(row => inMonth(row, seasonMonth.value))
-    .sort((a, b) => Number(b.year) - Number(a.year) || b.start.localeCompare(a.start));
-  byId('season-status').textContent = `${Number(seasonMonth.value)} 月 · ${rows.length} 条上市消息`;
-  byId('season-list').replaceChildren(...(rows.length ? rows.map(seasonCard) : [empty('这个月暂无收录的上市消息。')]));
+  const cal = byId('season-calendar');
+  const detailHost = byId('season-detail');
+  const months = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
+  const totalMonths = months.filter(m => data.seasons.some(row => inMonth(row, m))).length;
+  byId('season-status').textContent = `已收录 ${data.seasons.length} 条时令上市记录，覆盖 ${totalMonths} 个月份 · 点击图标查看详情`;
+
+  const cells = months.map(month => {
+    const rows = data.seasons.filter(row => inMonth(row, month))
+      .sort((a, b) => (a.status === 'observed' ? -1 : 1) - (b.status === 'observed' ? -1 : 1) || b.start.localeCompare(a.start));
+    const isNow = month === today.month;
+    const head = node('div', 'cal-month-head',
+      node('strong', '', `${Number(month)} 月`),
+      isNow ? node('span', 'cal-now-badge', '本月') : rows.length ? node('span', 'cal-count', `${rows.length}`) : null
+    );
+    const iconsWrap = node('div', 'cal-icons');
+    if (!rows.length) {
+      iconsWrap.append(node('span', 'cal-empty', '—'));
+    } else {
+      for (const row of rows) {
+        const observed = row.status === 'observed';
+        const key = `${month}:${row.id}`;
+        const icon = seasonIcon(row.product);
+        const dayHint = row.start.length === 10 && row.start.slice(5, 7) === month ? `${Number(row.start.slice(8, 10))}日` : '';
+        const verb = observed ? '上线了！' : '预计上线';
+        const tip = node('span', 'cal-tooltip',
+          node('strong', '', `${row.product} ${verb}`),
+          node('span', '', `${shortArea(row.area)}${dayHint ? ` · ${dayHint}` : ''}`)
+        );
+        const btn = node('button', `cal-chip ${observed ? 'is-observed' : 'is-expected'}${activeSeasonId === key ? ' is-selected' : ''}`, icon, tip);
+        btn.type = 'button';
+        btn.setAttribute('aria-label', `${Number(month)}月 ${row.product}${verb}，${row.area}`);
+        btn.setAttribute('aria-pressed', activeSeasonId === key ? 'true' : 'false');
+        btn.onclick = () => {
+          activeSeasonId = activeSeasonId === key ? null : key;
+          renderSeasons();
+          if (activeSeasonId) detailHost.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        };
+        iconsWrap.append(btn);
+      }
+    }
+    return node('div', `cal-month${isNow ? ' is-now' : ''}${rows.length ? ' has-items' : ''}`, head, iconsWrap);
+  });
+
+  cal.replaceChildren(...cells);
+
+  if (!activeSeasonId) {
+    detailHost.replaceChildren(node('p', 'cal-hint', '点击日历上的任意像素食材图标，展开详细产地、报道日期与同品价格。'));
+    return;
+  }
+  const [selMonth, selId] = activeSeasonId.split(':');
+  const selected = data.seasons.find(row => row.id === selId);
+  if (!selected) {
+    detailHost.replaceChildren();
+    return;
+  }
+  const close = node('button', 'px-btn px-btn-mini', '收起详情 ×');
+  close.type = 'button';
+  close.onclick = () => {
+    activeSeasonId = null;
+    renderSeasons();
+  };
+  const bar = node('div', 'cal-detail-bar',
+    node('span', 'spec', `${Number(selMonth)} 月时令详情`),
+    close
+  );
+  detailHost.replaceChildren(bar, seasonCard(selected));
 }
 
 function effectiveDate(iso) {
@@ -373,10 +461,19 @@ function renderEnergy() {
   byId('energy-list').replaceChildren(...(rows.length ? rows.map(energyCard) : [empty('暂无可查的地方能源指引。')]));
 }
 
+function activeTab() {
+  const [path] = location.hash.split('?');
+  if (path.startsWith('#/product/')) return 'food';
+  if (path === '#game') return 'game';
+  if (path === '#energy') return 'energy';
+  if (path === '#sources') return 'sources';
+  return 'food';
+}
+
 function renderNavigation() {
-  const active = location.hash.startsWith('#/product/') ? '#food' : location.hash || '#food';
+  const current = activeTab();
   for (const anchor of document.querySelectorAll('header nav a')) {
-    if (anchor.hash === active) anchor.setAttribute('aria-current', 'location');
+    if (anchor.dataset.tab === current) anchor.setAttribute('aria-current', 'page');
     else anchor.removeAttribute('aria-current');
   }
 }
@@ -409,6 +506,7 @@ async function load() {
     renderOil();
     renderEnergy();
     renderSources();
+    initPriceGame(byId('game-root'), data, { illustration, converted, typeLabels, number });
     route();
     byId('data-error').hidden = true;
   } catch (error) {
@@ -422,7 +520,6 @@ async function load() {
   }
 }
 
-options(seasonMonth, Array.from({ length: 12 }, (_, index) => [String(index + 1).padStart(2, '0'), `${index + 1} 月`]), today.month);
 for (const control of document.querySelectorAll('input[name="price-type"]')) {
   control.addEventListener('change', () => {
     store(typeKey, control.value);
@@ -439,7 +536,6 @@ regionSelect.addEventListener('change', () => {
 });
 categorySelect.addEventListener('change', renderPrices);
 search.addEventListener('input', renderPrices);
-seasonMonth.addEventListener('change', renderSeasons);
 energyRegion.addEventListener('change', renderEnergy);
 retry.addEventListener('click', load);
 more.onclick = () => {
@@ -468,19 +564,35 @@ const homeTitle = document.title;
 
 async function route() {
   renderNavigation();
+  const [path, query] = location.hash.split('?');
+  const slug = path.match(/^#\/product\/([a-z0-9-]+)$/)?.[1];
+  const tab = activeTab();
+  const hero = document.querySelector('.hero');
+  const sections = {
+    food: [hero, byId('food'), byId('seasonal')],
+    game: [byId('game')],
+    energy: [byId('energy')],
+    sources: [byId('sources')],
+  };
+  for (const el of [hero, byId('food'), byId('seasonal'), byId('game'), byId('energy'), byId('sources')]) {
+    if (el) el.hidden = true;
+  }
+  if (!slug) {
+    for (const el of sections[tab] || sections.food) {
+      if (el) el.hidden = false;
+    }
+    detail.hidden = true;
+    detail.replaceChildren();
+    document.title = homeTitle;
+    if (path === '#seasonal') byId('seasonal')?.scrollIntoView({ behavior: 'smooth' });
+    else if (path === '#game' || path === '#energy' || path === '#sources' || path === '#top') window.scrollTo(0, 0);
+    return;
+  }
   if (!data) return;
   const version = ++routeVersion;
   resizeChart?.disconnect();
-  const [path, query] = location.hash.split('?');
-  const slug = path.match(/^#\/product\/([a-z0-9-]+)$/)?.[1];
-  for (const section of document.querySelectorAll('main > .section, .hero')) section.hidden = Boolean(slug);
-  detail.hidden = !slug;
+  detail.hidden = false;
   document.title = homeTitle;
-  if (!slug) {
-    detail.replaceChildren();
-    byId(location.hash.slice(1))?.scrollIntoView();
-    return;
-  }
   window.scrollTo(0, 0);
   const back = node('a', 'back', '← 返回食品行情');
   back.href = '#food';
