@@ -2,7 +2,6 @@ const national = '全国';
 const regionKey = 'chaimi.price-region';
 const typeKey = 'chaimi.price-type';
 import { drawChart } from './chart.js';
-import { initPriceGame } from './game.js';
 const typeLabels = { origin: '产地价', wholesale: '批发价', retail: '零售价' };
 const dayInChina = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'
@@ -506,7 +505,6 @@ async function load() {
     renderOil();
     renderEnergy();
     renderSources();
-    initPriceGame(byId('game-root'), data, { illustration, converted, typeLabels, number });
     route();
     byId('data-error').hidden = true;
   } catch (error) {
@@ -561,6 +559,7 @@ load();
 let routeVersion = 0;
 let resizeChart;
 const homeTitle = document.title;
+let gameData;
 
 async function route() {
   renderNavigation();
@@ -584,6 +583,19 @@ async function route() {
     detail.hidden = true;
     detail.replaceChildren();
     document.title = homeTitle;
+    if (tab === 'game' && data && gameData !== data) {
+      const root = byId('game-root');
+      try {
+        const { initGames } = await import('./games/index.js');
+        if (gameData !== data && activeTab() === 'game') {
+          initGames(root, data, { illustration, converted, typeLabels, stored, store });
+          gameData = data;
+        }
+      } catch (error) {
+        root.textContent = '小游戏加载失败，请刷新后重试。';
+        console.error(error);
+      }
+    }
     if (path === '#seasonal') byId('seasonal')?.scrollIntoView({ behavior: 'smooth' });
     else if (path === '#game' || path === '#energy' || path === '#sources' || path === '#top') window.scrollTo(0, 0);
     return;

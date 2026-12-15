@@ -366,6 +366,26 @@ button { padding: 8px 14px; cursor: pointer; color: var(--green); background: va
 .px-btn-mini { min-height: 34px; padding: 4px 11px; font-size: .8rem; font-family: ui-monospace, 'Cascadia Mono', monospace; box-shadow: 2px 2px 0 var(--px-border); }
 
 .game-stage { max-width: 680px; }
+.game-modes, .quote-choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.game-modes { margin-bottom: 18px; }
+.game-modes [aria-pressed="true"] { background: var(--green); color: var(--card); }
+.quote-ticket {
+  display: flex; align-items: baseline; justify-content: center; gap: 8px;
+  padding: 12px 4px; background: var(--gold-soft); border: 2px dashed var(--gold);
+  font-size: .85rem; font-weight: 700; border-radius: 4px;
+}
+.quote-ticket strong { font: 800 clamp(1.4rem, 6vw, 2rem) ui-monospace, 'Cascadia Mono', monospace; font-variant-numeric: tabular-nums; }
+.quote-question { text-align: center; font-weight: 700; margin: 18px 0 12px; }
+.quote-choices { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.quote-choices .px-btn { flex-direction: column; padding: 10px 2px; font-size: clamp(.75rem, 3.6vw, .95rem); }
+.quote-icon { width: 24px; height: 24px; background: var(--green); }
+.quote-icon.higher, .quote-icon.lower {
+  clip-path: polygon(40% 0,60% 0,60% 14%,74% 14%,74% 28%,88% 28%,88% 42%,100% 42%,100% 58%,62% 58%,62% 100%,38% 100%,38% 58%,0 58%,0 42%,12% 42%,12% 28%,26% 28%,26% 14%,40% 14%);
+}
+.quote-icon.higher { background: var(--rust); }
+.quote-icon.lower { transform: scaleY(-1); }
+.quote-icon.equal { background: transparent; border-block: 5px solid var(--gold); height: 14px; margin-block: 5px; }
+.quote-rule { margin: 18px 0 0; text-align: center; }
 .game-card { position: relative; overflow: hidden; border: 2px solid var(--px-border); box-shadow: 5px 5px 0 rgba(45, 63, 46, .16); padding: clamp(18px, 3vw, 28px); }
 .game-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-bottom: 14px; border-bottom: 2px dashed var(--line); }
 .game-progress { display: flex; gap: 6px; }

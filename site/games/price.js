@@ -1,4 +1,5 @@
-const ROUNDS = 5;
+import { ROUNDS } from './questions.js';
+import { makeQuote, judge, choices, score } from './judgment.js';
 
 const ROUND_GRADES = [
   { max: 0.10, label: '神准！', tone: 'gold', anim: 'anim-pop', note: '几乎分毫不差，菜篮子达人！' },
@@ -57,57 +58,12 @@ function el(tag, className, ...children) {
   return node;
 }
 
-function shuffle(list) {
-  const copy = [...list];
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
 function formatPrice(value) {
   return Number(value.toFixed(2)).toString();
 }
 
 function formatPct(ratio) {
   return `${(ratio * 100).toFixed(1)}%`;
-}
-
-function pickQuestions(data, converted) {
-  const massUnits = new Set(['元/500克', '元/公斤', '元/斤']);
-  const candidates = data.prices
-    .filter(row => row.slug && !row.slug.startsWith('item-') && massUnits.has(row.unit) &&
-      (row.price_type === 'retail' || row.price_type === 'wholesale'))
-    .map(row => converted(row, '元/斤'))
-    .filter(row => Number.isFinite(row.value) && row.value > 0.2 && row.value < 150);
-
-  const retail = shuffle(candidates.filter(r => r.price_type === 'retail'));
-  const wholesale = shuffle(candidates.filter(r => r.price_type === 'wholesale'));
-  const ordered = [...retail, ...wholesale];
-
-  const picked = [];
-  const usedSlugs = new Set();
-  const groupCounts = new Map();
-
-  // First pass: prefer diverse groups (蔬菜, 肉蛋, 水果, 粮油, 水产)
-  for (const row of ordered) {
-    if (picked.length >= ROUNDS) break;
-    if (usedSlugs.has(row.slug)) continue;
-    const count = groupCounts.get(row.group) || 0;
-    if (count >= 2 && picked.length < ROUNDS - 1) continue;
-    usedSlugs.add(row.slug);
-    groupCounts.set(row.group, count + 1);
-    picked.push(row);
-  }
-  // Fallback pass if pool had fewer groups
-  for (const row of ordered) {
-    if (picked.length >= ROUNDS) break;
-    if (usedSlugs.has(row.slug)) continue;
-    usedSlugs.add(row.slug);
-    picked.push(row);
-  }
-  return shuffle(picked);
 }
 
 function animateNumber(targetEl, finalValue, duration = 420) {
@@ -146,20 +102,27 @@ function spawnConfetti(host) {
   setTimeout(() => layer.remove(), 2600);
 }
 
-export function initPriceGame(root, data, helpers) {
-  if (!root || !data) return;
-  const { illustration, converted, typeLabels } = helpers;
-
+export function playPriceGame(root, { data, helpers, deck }, judging) {
+  const { illustration, typeLabels } = helpers;
   let questions = [];
   let index = 0;
   let records = [];
   let revealed = false;
 
   function startNewGame() {
-    questions = pickQuestions(data, converted);
+    questions = deck.draw();
+    if (judging) questions = questions.map(makeQuote);
     index = 0;
     records = [];
     revealed = false;
+    render();
+  }
+
+  function submitAnswer(record) {
+    if (revealed || record.row !== questions[index]) return;
+    deck.remember(record.row.slug);
+    records.push(record);
+    revealed = true;
     render();
   }
 
@@ -172,7 +135,7 @@ export function initPriceGame(root, data, helpers) {
       const state = rec ? `done tone-${rec.grade.tone}` : i === index && records.length < ROUNDS ? 'active' : 'pending';
       const slot = el('div', `progress-slot ${state}`, el('span', 'slot-num', `0${i + 1}`));
       slot.setAttribute('role', 'listitem');
-      if (rec) slot.title = `${data.products[rec.row.slug].name}：偏移 ${formatPct(rec.error)}`;
+      if (rec) slot.title = `${data.products[rec.row.slug].name}：${judging ? rec.grade.label : formatPct(rec.error)}`;
       bar.append(slot);
     }
     return bar;
@@ -201,6 +164,26 @@ export function initPriceGame(root, data, helpers) {
 
     const promptRow = el('div', 'game-prompt', spriteStage, info);
     card.append(topMeta, promptRow);
+
+    if (!revealed && judging) {
+      const buttons = el('div', 'quote-choices');
+      for (const { icon, label } of choices) {
+        const symbol = el('span', `quote-icon ${icon}`);
+        symbol.setAttribute('aria-hidden', 'true');
+        const button = el('button', 'px-btn', symbol, label);
+        button.onclick = () => submitAnswer(judge(row, label));
+        buttons.append(button);
+      }
+      card.append(
+        el('div', 'quote-ticket', '摊主标价 ', el('strong', '', `¥${row.quote.toFixed(2)}`), ' 元/斤'),
+        el('p', 'quote-question', '和实际参考价比，摊主标得怎么样？'),
+        buttons,
+        el('p', 'spec quote-rule', '标价在实际价上下 30% 以内，答对一题得 20 分。')
+      );
+      root.replaceChildren(card);
+      buttons.firstChild.focus({ preventScroll: true });
+      return;
+    }
 
     if (!revealed) {
       const form = el('form', 'game-form');
@@ -246,9 +229,7 @@ export function initPriceGame(root, data, helpers) {
         }
         const error = Math.abs(guess - row.value) / row.value;
         const grade = ROUND_GRADES.find(g => error <= g.max);
-        records.push({ row, guess, actual: row.value, error, grade });
-        revealed = true;
-        render();
+        submitAnswer({ row, guess, actual: row.value, error, grade });
       };
       card.append(form);
       root.replaceChildren(card);
@@ -269,11 +250,11 @@ export function initPriceGame(root, data, helpers) {
     const revealBox = el('div', `game-reveal ${rec.grade.anim} tone-${rec.grade.tone}`,
       el('div', 'reveal-top',
         badge,
-        el('span', 'reveal-offset', `偏移 ${formatPct(rec.error)} · ${dir}`)
+        el('span', 'reveal-offset', judging ? `你选了「${rec.answer}」 · ${rec.correct ? '+20' : '+0'} 分` : `偏移 ${formatPct(rec.error)} · ${dir}`)
       ),
       el('div', 'reveal-prices',
         el('div', 'reveal-col',
-          el('span', 'spec', '你的猜测'),
+          el('span', 'spec', judging ? '摊主标价' : '你的猜测'),
           el('strong', 'reveal-guess', `${formatPrice(rec.guess)} 元/斤`)
         ),
         el('div', 'reveal-col',
@@ -283,7 +264,7 @@ export function initPriceGame(root, data, helpers) {
       ),
       el('div', 'compare-bars',
         el('div', 'compare-row',
-          el('span', '', '猜'),
+          el('span', '', judging ? '标' : '猜'),
           el('div', 'compare-track', el('span', 'compare-fill fill-guess', ''))
         ),
         el('div', 'compare-row',
@@ -291,14 +272,14 @@ export function initPriceGame(root, data, helpers) {
           el('div', 'compare-track', el('span', 'compare-fill fill-actual', ''))
         )
       ),
-      el('p', 'reveal-note', rec.grade.note)
+      el('p', 'reveal-note', judging ? `正确答案「${rec.expected}」 · ${diff === 0 ? '标价与实际价一致' : `标价${dir}/斤`}` : rec.grade.note)
     );
 
     const bars = revealBox.querySelectorAll('.compare-fill');
     bars[0].style.width = `${guessPct}%`;
     bars[1].style.width = `${actualPct}%`;
 
-    const nextBtn = el('button', 'px-btn px-btn-primary', index + 1 < ROUNDS ? '下一题 →' : '揭晓我的称号 🏆');
+    const nextBtn = el('button', 'px-btn px-btn-primary', index + 1 < ROUNDS ? '下一题 →' : judging ? '查看成绩 →' : '揭晓我的称号 🏆');
     nextBtn.type = 'button';
     nextBtn.onclick = () => {
       index += 1;
@@ -311,31 +292,38 @@ export function initPriceGame(root, data, helpers) {
 
     card.append(revealBox, el('div', 'game-actions', nextBtn, histLink));
     root.replaceChildren(card);
-    animateNumber(actualNum, rec.actual);
+    if (!judging) animateNumber(actualNum, rec.actual);
     nextBtn.focus({ preventScroll: true });
   }
 
-  function renderSummary() {
+  function classicSummary() {
     const avgError = records.reduce((sum, r) => sum + r.error, 0) / records.length;
     const best = [...records].sort((a, b) => a.error - b.error)[0];
     const title = TITLES.find(t => avgError <= t.max);
+    return {
+      title,
+      metrics: [['5 轮平均偏移', formatPct(avgError)], ['最准一题', `${data.products[best.row.slug].name}（${formatPct(best.error)}）`]],
+      result: `平均偏移 ${formatPct(avgError)}，获得称号「${title.name}」`,
+    };
+  }
 
+  function judgmentSummary() {
+    const { hits, points } = score(records);
+    const title = TITLES[Math.min(ROUNDS - hits, TITLES.length - 1)];
+    return {
+      title,
+      metrics: [['本局得分', `${points} / 100 分`], ['答对题数', `${hits} / ${ROUNDS} 题`]],
+      result: `判断标价答对 ${hits} 题，得到 ${points} 分`,
+    };
+  }
+
+  function renderSummary() {
+    const { title, metrics, result } = judging ? judgmentSummary() : classicSummary();
     const card = el('div', `card game-card game-summary tone-${title.tone}`);
 
     const stamp = el('div', `title-stamp tone-${title.tone}`,
       el('span', 'stamp-rank', title.badge),
       el('h3', 'stamp-name', title.name)
-    );
-
-    const metrics = el('div', 'summary-metrics',
-      el('div', 'metric-box',
-        el('span', 'spec', '5 轮平均偏移'),
-        el('strong', '', formatPct(avgError))
-      ),
-      el('div', 'metric-box',
-        el('span', 'spec', '最准一题'),
-        el('strong', '', `${data.products[best.row.slug].name}（${formatPct(best.error)}）`)
-      )
     );
 
     const list = el('ul', 'summary-list', ...records.map((rec, i) => {
@@ -348,9 +336,10 @@ export function initPriceGame(root, data, helpers) {
         icon,
         el('div', 'summary-item-main',
           link,
-          el('span', 'spec', `猜 ${formatPrice(rec.guess)} · 实 ${formatPrice(rec.actual)} 元/斤`)
+          el('span', 'spec', `${judging ? '标' : '猜'} ${formatPrice(rec.guess)} · 实 ${formatPrice(rec.actual)} 元/斤`),
+          judging ? el('span', 'spec', `你选「${rec.answer}」 · 答案「${rec.expected}」`) : null
         ),
-        el('span', `tag summary-tag tone-${rec.grade.tone}`, `${rec.grade.label} ${formatPct(rec.error)}`)
+        el('span', `tag summary-tag tone-${rec.grade.tone}`, judging ? rec.grade.label : `${rec.grade.label} ${formatPct(rec.error)}`)
       );
     }));
 
@@ -364,7 +353,7 @@ export function initPriceGame(root, data, helpers) {
     const copyBtn = el('button', 'px-btn px-btn-ghost', '复制战绩');
     copyBtn.type = 'button';
     copyBtn.onclick = async () => {
-      const text = `【柴米油盐 · 猜菜价】连猜 5 道菜，平均偏移 ${formatPct(avgError)}，获得称号「${title.name}」！\n你有多久没关心粮食和蔬菜了？`;
+      const text = `【柴米油盐 · 猜菜价】连猜 5 道菜，${result}！\n你有多久没关心粮食和蔬菜了？`;
       try {
         await navigator.clipboard.writeText(text);
         copyBtn.textContent = '已复制 ✓';
@@ -379,7 +368,8 @@ export function initPriceGame(root, data, helpers) {
       el('div', 'summary-hero',
         stamp,
         el('p', 'summary-desc', title.desc),
-        metrics
+        el('div', 'summary-metrics', ...metrics.map(([label, value]) =>
+          el('div', 'metric-box', el('span', 'spec', label), el('strong', '', value))))
       ),
       list,
       el('div', 'game-actions', replay, explore, copyBtn)
@@ -390,7 +380,7 @@ export function initPriceGame(root, data, helpers) {
   }
 
   function render() {
-    if (!questions.length) {
+    if (questions.length < ROUNDS) {
       root.replaceChildren(el('p', 'empty', '暂无足够的可比食材报价用于猜价游戏。'));
       return;
     }
@@ -399,4 +389,5 @@ export function initPriceGame(root, data, helpers) {
   }
 
   startNewGame();
+  return () => records.length > 0 && index < ROUNDS;
 }
